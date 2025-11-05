@@ -13,6 +13,7 @@ from ..models import (
 )
 from ..tasks import task_manager
 from ..workflow_cache import workflow_cache
+from ..config import config
 
 logger = logging.getLogger(__name__)
 
@@ -66,11 +67,14 @@ async def run_workflow(
     Returns:
         任务创建响应
     """
-    logger.info(f"Received workflow run request: {request.workflow_path}")
+    # 如果未指定 workflow_path，使用配置文件中的默认值
+    workflow_path = request.workflow_path or config.get_default_workflow()
+
+    logger.info(f"Received workflow run request: {workflow_path}")
 
     # 创建任务
     task_id = await task_manager.create_task(
-        workflow_path=request.workflow_path,
+        workflow_path=workflow_path,
         inputs=request.inputs
     )
 
@@ -78,7 +82,7 @@ async def run_workflow(
     background_tasks.add_task(
         execute_workflow_task,
         task_id,
-        request.workflow_path,
+        workflow_path,
         request.inputs
     )
 
@@ -101,11 +105,14 @@ async def run_workflow_sync(request: WorkflowRunRequest):
     Returns:
         工作流执行结果
     """
-    logger.info(f"Received sync workflow run request: {request.workflow_path}")
+    # 如果未指定 workflow_path，使用配置文件中的默认值
+    workflow_path = request.workflow_path or config.get_default_workflow()
+
+    logger.info(f"Received sync workflow run request: {workflow_path}")
 
     try:
         # 使用缓存执行工作流
-        result = await workflow_cache.execute(request.workflow_path, request.inputs)
+        result = await workflow_cache.execute(workflow_path, request.inputs)
 
         return {
             "status": "success",

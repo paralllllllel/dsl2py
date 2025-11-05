@@ -417,6 +417,67 @@ while True:
     time.sleep(1)
 ```
 
+### 示例 4: 英语题目 OCR 识别与批改
+
+这是一个真实的使用场景，使用 vision 模型对英语试题图片进行 OCR 识别和批改。
+
+**cURL 命令:**
+```bash
+curl -X POST http://localhost:8000/workflow/run-sync \
+  -H "Content-Type: application/json" \
+  -d '{
+    "workflow_path": "template.yml",
+    "inputs": {
+      "answer": "technologies",
+      "count": "1",
+      "imageurl": "https://oss8.lyced.com/pdf/20250929/7250813e-8170-4292-abc1-fea4a751dc40.jpg",
+      "subject": "英语",
+      "question": "Please discuss what the three digital ______ might be. (technology)"
+    }
+  }'
+```
+
+**Python 代码:**
+```python
+import requests
+
+response = requests.post(
+    'http://localhost:8000/workflow/run-sync',
+    json={
+        'workflow_path': 'template.yml',
+        'inputs': {
+            'answer': 'technologies',
+            'count': '1',
+            'imageurl': 'https://oss8.lyced.com/pdf/20250929/7250813e-8170-4292-abc1-fea4a751dc40.jpg',
+            'subject': '英语',
+            'question': 'Please discuss what the three digital ______ might be. (technology)'
+        }
+    }
+)
+
+result = response.json()
+print(f"Status: {result['status']}")
+print(f"Result: {result['result']}")
+```
+
+**响应示例:**
+```json
+{
+  "status": "success",
+  "result": {
+    "result": "\n\n```json\n{\n    \"OCR_result\": \"41. Please discuss what the three digital .technologies might be. (technology)\",\n    \"student_answer\": \"technologies\"\n}\n```",
+    "type": "text",
+    "end_id": "End_DrQn7F"
+  }
+}
+```
+
+**说明:**
+- 此示例使用了包含 vision 模型的工作流 `template.yml`
+- 输入包含图片 URL，工作流会自动调用 vision 模型进行 OCR 识别
+- 同时传入题目文本和学生答案，用于对比和批改
+- 返回结果包含 OCR 识别的题目内容和学生答案
+
 ---
 
 ## 错误处理

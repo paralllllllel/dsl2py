@@ -23,6 +23,7 @@ class APIConfig:
         config_path = project_root / "config.ini"
 
         # 默认值
+        self.DEFAULT_WORKFLOW = 'template.yml'
         self.ENABLE_WORKFLOW_CACHE = True
         self.HOST = '0.0.0.0'
         self.PORT = 8000
@@ -35,6 +36,11 @@ class APIConfig:
         if config_path.exists():
             config = configparser.ConfigParser()
             config.read(config_path, encoding='utf-8')
+
+            # 读取工作流配置
+            if 'workflow' in config:
+                workflow_section = config['workflow']
+                self.DEFAULT_WORKFLOW = workflow_section.get('default_workflow', 'template.yml')
 
             # 读取API配置
             if 'api' in config:
@@ -52,6 +58,7 @@ class APIConfig:
                 self.LOG_BACKUP_COUNT = int(log_section.get('backup_count', '5'))
 
         # 环境变量优先级更高
+        self.DEFAULT_WORKFLOW = os.getenv('DEFAULT_WORKFLOW', self.DEFAULT_WORKFLOW)
         self.ENABLE_WORKFLOW_CACHE = os.getenv('ENABLE_WORKFLOW_CACHE', str(self.ENABLE_WORKFLOW_CACHE)).lower() == 'true'
         self.HOST = os.getenv('API_HOST', self.HOST)
         self.PORT = int(os.getenv('API_PORT', str(self.PORT)))
@@ -60,6 +67,10 @@ class APIConfig:
         self.LOG_MAX_MB = int(os.getenv('LOG_MAX_MB', str(self.LOG_MAX_MB)))
         self.LOG_BACKUP_COUNT = int(os.getenv('LOG_BACKUP_COUNT', str(self.LOG_BACKUP_COUNT)))
 
+    def get_default_workflow(self) -> str:
+        """获取默认工作流路径"""
+        return self.DEFAULT_WORKFLOW
+
     def is_cache_enabled(self) -> bool:
         """检查缓存是否启用"""
         return self.ENABLE_WORKFLOW_CACHE
@@ -67,6 +78,7 @@ class APIConfig:
     def summary(self) -> dict:
         """获取配置摘要"""
         return {
+            'default_workflow': self.DEFAULT_WORKFLOW,
             'workflow_cache': self.ENABLE_WORKFLOW_CACHE,
             'host': self.HOST,
             'port': self.PORT,
