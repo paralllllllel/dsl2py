@@ -1,0 +1,27 @@
+[dashscope]
+# DashScope API密钥，用于调用阿里云通义千问大模型服务
+# 获取方式：https://dashscope.console.aliyun.com/apiKey
+api_key = your-api-key-here
+# API基础URL，兼容OpenAI API格式
+base_url = https://dashscope.aliyuncs.com/compatible-mode/v1
+# 默认使用的模型名称
+model = qwen-max-latest
+
+[api]
+# 是否启用工作流缓存 (true/false)
+# 启用后首次加载DSL文件会被缓存，后续请求直接使用缓存，性能提升约40%
+# 缓存会自动检测文件修改，支持热重载
+enable_workflow_cache = true
+
+# API服务器配置
+host = 0.0.0.0
+port = 8000
+workers = 2
+
+[logging]
+# 日志级别 (DEBUG/INFO/WARNING/ERROR/CRITICAL)
+level = INFO
+# 单个日志文件最大大小(MB)
+max_mb = 200
+# 日志备份文件数量
+backup_count = 5
