@@ -1,0 +1,48 @@
+app:
+  mode: workflow
+  name: 简单测试工作流
+  subMode: task
+kind: app
+version: 0.1.0
+workflow:
+  graph:
+    edges:
+    - id: start-llm
+      source: Start_001
+      sourceHandle: Start_001
+      target: LLM_001
+      targetHandle: LLM_001
+    - id: llm-end
+      source: LLM_001
+      sourceHandle: LLM_001
+      target: End_001
+      targetHandle: End_001
+    nodes:
+    - id: Start_001
+      type: Start
+      name: 开始
+      config:
+        outputParams:
+        - key: question
+          type: String
+          desc: 用户问题
+    - id: LLM_001
+      type: LLM
+      name: AI回答
+      config:
+        nodeParam:
+          sysPromptContent: "你是一个友好的助手，请简洁回答用户的问题。"
+          promptContent: "${Start_001.question}"
+          modelConfig:
+            modelId: qwen-max
+            params:
+              temperature: 0.7
+    - id: End_001
+      type: End
+      name: 结束
+      config:
+        nodeParam:
+          outputType: text
+          textTemplate: "${LLM_001.result}"
+  globalConfig:
+    historyMaxRound: 5

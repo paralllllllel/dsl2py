@@ -1,0 +1,548 @@
+app:
+  mode: workflow
+  name: 卷情通_填空题_内容识别
+  subMode: task
+kind: app
+version: 0.1.0
+workflow:
+  graph:
+    edges:
+    - id: xy-edge__Judge_QggeJudge_Qgge_default-LLM_ltP5LLM_ltP5
+      source: Judge_Qgge
+      sourceHandle: Judge_Qgge_default
+      target: LLM_ltP5
+      targetHandle: LLM_ltP5
+    - id: Judge_rROy-Judge_rROy_iAXS-LLM_KgPi-LLM_KgPi
+      source: Judge_rROy
+      sourceHandle: Judge_rROy_iAXS
+      target: LLM_KgPi
+      targetHandle: LLM_KgPi
+    - id: Judge_Qgge-Judge_Qgge_LrNQ-LLM_BxaH-LLM_BxaH
+      source: Judge_Qgge
+      sourceHandle: Judge_Qgge_LrNQ
+      target: LLM_BxaH
+      targetHandle: LLM_BxaH
+    - id: Start_bYxoRU-Start_bYxoRU-LLM_7L3I-LLM_7L3I
+      source: Start_bYxoRU
+      sourceHandle: Start_bYxoRU
+      target: LLM_7L3I
+      targetHandle: LLM_7L3I
+    - id: LLM_7L3I-LLM_7L3I-Judge_l74s-Judge_l74s
+      source: LLM_7L3I
+      sourceHandle: LLM_7L3I
+      target: Judge_l74s
+      targetHandle: Judge_l74s
+    - id: Judge_l74s-Judge_l74s_UgfP-VariableHandle_3tbg-VariableHandle_3tbg
+      source: Judge_l74s
+      sourceHandle: Judge_l74s_UgfP
+      target: VariableHandle_3tbg
+      targetHandle: VariableHandle_3tbg
+    - id: VariableHandle_3tbg-VariableHandle_3tbg-End_DrQn7F-End_DrQn7F
+      source: VariableHandle_3tbg
+      sourceHandle: VariableHandle_3tbg
+      target: End_DrQn7F
+      targetHandle: End_DrQn7F
+    - id: LLM_ltP5-LLM_ltP5-LLM_2iWJ-LLM_2iWJ
+      source: LLM_ltP5
+      sourceHandle: LLM_ltP5
+      target: LLM_2iWJ
+      targetHandle: LLM_2iWJ
+    - id: LLM_BxaH-LLM_BxaH-LLM_2iWJ-LLM_2iWJ
+      source: LLM_BxaH
+      sourceHandle: LLM_BxaH
+      target: LLM_2iWJ
+      targetHandle: LLM_2iWJ
+    - id: LLM_2iWJ-LLM_2iWJ-End_DrQn7F-End_DrQn7F
+      source: LLM_2iWJ
+      sourceHandle: LLM_2iWJ
+      target: End_DrQn7F
+      targetHandle: End_DrQn7F
+    - id: LLM_KgPi-LLM_KgPi-End_DrQn7F-End_DrQn7F
+      source: LLM_KgPi
+      sourceHandle: LLM_KgPi
+      target: End_DrQn7F
+      targetHandle: End_DrQn7F
+    - id: Judge_l74s-Judge_l74s_default-Judge_rROy-Judge_rROy
+      source: Judge_l74s
+      sourceHandle: Judge_l74s_default
+      target: Judge_rROy
+      targetHandle: Judge_rROy
+    - id: Judge_rROy-Judge_rROy_default-LLM_l98G-LLM_l98G
+      source: Judge_rROy
+      sourceHandle: Judge_rROy_default
+      target: LLM_l98G
+      targetHandle: LLM_l98G
+    - id: LLM_l98G-LLM_l98G-LLM_2iWJ-LLM_2iWJ
+      source: LLM_l98G
+      sourceHandle: LLM_l98G
+      target: LLM_2iWJ
+      targetHandle: LLM_2iWJ
+    - id: Judge_rROy-Judge_rROy_default-Judge_Qgge-Judge_Qgge
+      source: Judge_rROy
+      sourceHandle: Judge_rROy_default
+      target: Judge_Qgge
+      targetHandle: Judge_Qgge
+    nodes:
+    - id: Start_bYxoRU
+      type: Start
+      name: 开始
+      x: 18
+      y: 132
+      config:
+        inputParams: []
+        outputParams:
+        - key: answer
+          type: String
+          desc: '参考答案                '
+        - key: count
+          type: Number
+          desc: '空格数                 '
+        - key: imageurl
+          type: String
+          desc: 图片路径
+        - key: subject
+          type: String
+          desc: 学科
+        - key: question
+          type: String
+          desc: 题目
+        nodeParam: {}
+    - id: End_DrQn7F
+      type: End
+      name: 结束
+      x: 3752
+      y: 283
+      config:
+        inputParams: []
+        outputParams: []
+        nodeParam:
+          jsonParams: []
+          streamSwitch: false
+          outputType: text
+          textTemplate: "${VariableHandle_3tbg.result}\n${LLM_KgPi.result}\n${LLM_2iWJ.result}"
+    - id: LLM_KgPi
+      type: LLM
+      name: 识别_多空题内容
+      x: 2708
+      y: 158
+      config:
+        inputParams:
+        - key: content
+          valueFrom: refer
+        outputParams:
+        - key: result
+          type: String
+          desc: 文本输出
+        nodeParam:
+          promptContent: "**操作指令:**\n\n1.  请对用户上传的图片进行OCR识别。\n2.  严格遵循 `System Prompt`\
+            \ 中定义的所有 **输出规则**。\n3.  根据识别和处理后的结果，严格按照下方指定的 `JSON` 格式构建并返回一个完整的 `JSON`\
+            \ 对象。\n4.  确保返回的 `JSON` 对象中包含 `${Start_bYxoRU.count}` 个独立的答案字段（从 `第1空\
+            ` 到 `第${Start_bYxoRU.count}空`）。\n5.  **请勿** 在最终的 `JSON` 输出之外添加任何形式的额外解\
+            释、说明或总结。\n\n**输出格式 (JSON):**\n\n```json\n{\n    \"OCR_result\": \"此处应为\
+            原始OCR识别结果的完整字符串\",\n    [\n      {\"question_num\":1, \"answer\":\"第1个\
+            空格的作答内容\"},\n      {\"question_num\":2, \"answer\":\"第2个空格的作答内容\"},\n\
+            \      {\"question_num\":n, \"answer\":\"第n个空格的作答内容\"}\n     ]\n}\n```"
+          modelConfig:
+            modelId: qwen-vl-max-latest
+            params: {}
+            referParams:
+            - type: String
+              key: vlImageUrl
+              desc: 图片地址
+              value: "${Start_bYxoRU.imageurl}"
+              valueFrom: refer
+            capabilities:
+            - IU
+            - VU
+          processCanOutput: false
+          sysPromptContent: "**角色:** OCR识别与内容提取助手\n\n**目标:** 精准识别并提取用户在 `${Start_bYxoRU.subject}`\
+            \ 科目填空题作答区域内填写的文字内容。\n\n**输入信息:**\n- **题目原文:** `${Start_bYxoRU.question}`\n\
+            - **空格数量:** `${Start_bYxoRU.count}`\n- **参考答案:** `${Start_bYxoRU.answer}`\n\
+            \n**核心任务:**\n严格根据题目原文中的空格位置，从OCR识别结果中提取每个空格对应的作答文字。\n\n**输出规则:**\n1. \
+            \ **保持原始:** 严格按照OCR的原始识别结果进行输出，禁止进行任何主观修正，包括但不限于：\n    *   修正错别字。\n  \
+            \  *   调整标点符号。\n    *   增删空格。\n2.  **内容归位:** 如果用户的作答内容错误地跨越了多个空格，需将这些内\
+            容合并，并正确地归入其对应的单个空格中。\n3.  **处理空白:** 如果某个空格内没有任何作答内容，则该空格的输出值应明确标记为 **\"\
+            未作答\"**。\n4.  **格式要求:**\n    *   最终的输出必须是一个结构化的 `JSON` 对象。\n    *   该\
+            \ `JSON` 对象中必须包含 `${Start_bYxoRU.count}` 个用于存放答案的字段，字段名依次为 `第1空`, `第2空\
+            `, ..., 直至 `第${Start_bYxoRU.count}空`。\n    *   答案内容不得包含题目本身的文字。"
+          execType: single
+    - id: Judge_rROy
+      type: Judge
+      name: 路由_单空多空
+      x: 1536
+      y: 200
+      config:
+        inputParams: []
+        outputParams: []
+        nodeParam:
+          branches:
+          - targetId: ""
+            id: default
+            label: 默认条件
+            targetIds:
+            - LLM_l98G
+            - Judge_Qgge
+          - targetId: ""
+            id: iAXS
+            label: 多空
+            logic: and
+            conditions:
+            - operator: greater
+              left:
+                type: Number
+                value: "${Start_bYxoRU.count}"
+                valueFrom: refer
+              right:
+                value: "1"
+                valueFrom: input
+                type: String
+            targetIds:
+            - LLM_KgPi
+    - id: LLM_ltP5
+      type: LLM
+      name: 识别_单空题内容
+      x: 2704
+      y: 373
+      config:
+        inputParams:
+        - key: content
+          valueFrom: refer
+        outputParams:
+        - key: result
+          type: String
+          desc: 文本输出
+        nodeParam:
+          promptContent: "**操作指令:**\n\n1. 请对用户上传的图片进行OCR识别。\n2. 严格遵循 `System Prompt`\
+            \ 中定义的所有 **输出规则**。\n3. 根据识别和处理后的结果，严格按照下方指定的 `JSON` 格式构建并返回一个完整的 `JSON`\
+            \ 对象。\n4. **请勿** 在最终的 `JSON` 输出之外添加任何形式的额外解释、说明或总结，不返回数字题号。\n\n**输出格式\
+            \ (JSON):**\n\n```json\n{\n    \"OCR_result\" \"返回图片原始OCR结果，不作任何修正\",\n\
+            \    \"student_answer\" : \"返回[空格]位置的文字内容，空格中的内容可能接近'${Start_bYxoRU.answer}'，\
+            不得修正其中的错误，不得对学生未作答的空格内容填充正确答案，若图中未有作答内容则返回未作答\"\n}\n```"
+          modelConfig:
+            modelId: qwen-vl-max-latest
+            params: {}
+            referParams:
+            - type: String
+              key: vlImageUrl
+              desc: 图片地址
+              value: "${Start_bYxoRU.imageurl}"
+              valueFrom: refer
+            capabilities:
+            - IU
+            - VU
+          processCanOutput: false
+          sysPromptContent: "**角色:** OCR识别与内容提取助手\n\n**目标:** 精准识别并提取用户在 `${Start_bYxoRU.subject}`\
+            \ 科目填空题作答区域内填写的文字内容。\n\n**输入信息:**\n- **题目原文:** `${Start_bYxoRU.question}`\n\
+            - **参考答案:** `${Start_bYxoRU.answer}`\n\n**核心任务:**\n1. 对图片进行原始OCR，不作任何修\
+            正。\n2. 结合题目内容\"${Start_bYxoRU.question}\" ，提取[空格]中的内容作为学生回答。\n\n**输出规则\
+            :**\n1. **保持原始:** 严格按照OCR的原始识别结果进行输出，禁止进行任何主观修正，包括但不限于：\n    * 修正错别字。\n\
+            \    * 调整标点符号。\n    * 增删空格。\n2. **内容提取:** 空格中的内容可能接近'${Start_bYxoRU.answer}'，\
+            但不得修正其中的错误。\n3. **格式要求:**\n    * 最终的输出必须是一个结构化的 `JSON` 对象。\n    * 该 `JSON`\
+            \ 对象中必须包含 \"OCR_result\" 和 \"student_answer\" 字段。\n    * 答案内容不得包含题目本身的\
+            文字。"
+          execType: single
+    - id: Judge_Qgge
+      type: Judge
+      name: 路由_是否为语文
+      x: 2290
+      y: 260
+      config:
+        inputParams: []
+        outputParams: []
+        nodeParam:
+          branches:
+          - targetId: ""
+            id: LrNQ
+            label: 学科为语文
+            logic: and
+            conditions:
+            - operator: equals
+              left:
+                type: String
+                value: "${Start_bYxoRU.subject}"
+                valueFrom: refer
+              right:
+                value: 语文
+                valueFrom: input
+                type: String
+            targetIds:
+            - LLM_BxaH
+          - targetId: ""
+            id: default
+            label: 默认条件
+            targetIds:
+            - LLM_ltP5
+    - id: LLM_BxaH
+      type: LLM
+      name: 识别_语文单空题内容
+      x: 2709
+      y: 269
+      config:
+        inputParams:
+        - key: content
+          valueFrom: refer
+        outputParams:
+        - key: result
+          type: String
+          desc: 文本输出
+        nodeParam:
+          promptContent: "**操作指令:**\n\n1.  请对用户上传的图片进行OCR识别。\n2.  严格遵循 `System Prompt`\
+            \ 中定义的所有 **核心任务** 和 **输出规则**。\n3.  根据识别和处理后的结果，严格按照下方指定的 `JSON` 格式构建并返\
+            回一个完整的 `JSON` 对象。\n4.  **请勿** 在最终的 `JSON` 输出之外添加任何形式的额外解释、说明或总结。\n\n**输\
+            出格式 (JSON):**\n\n```json\n{\n    \"OCR_result\": \"此处应为原始OCR识别结果的完整字符串\
+            \",\n    \"student_answer\": \"此处为提取到的[空格]内的作答内容，若图中未有作答内容则返回未作答\",\n\
+            \    \"question_type\": \"此处为判断出的题目类型（文言文解释、古诗文默写、回答问题、其他类）\"\n}\n```"
+          modelConfig:
+            modelId: qwen-vl-max-latest
+            params: {}
+            referParams:
+            - type: String
+              key: vlImageUrl
+              desc: 图片地址
+              value: "${Start_bYxoRU.imageurl}"
+              valueFrom: refer
+            capabilities:
+            - IU
+            - VU
+          processCanOutput: false
+          sysPromptContent: "**角色:** OCR识别与内容提取助手\n\n**目标:** 针对“语文单空题”，精准识别并提取学生在作\
+            答区域内填写的文字内容，并对题目类型进行分类。\n\n**输入信息:**\n- **题目原文:** `${Start_bYxoRU.question}`\n\
+            - **参考答案:** `${Start_bYxoRU.answer}`\n\n**核心任务:**\n1.  对图片进行原始OCR识别，不做\
+            任何修正。\n2.  结合题目内容，从OCR结果中提取 `[空格]` 内的学生作答。\n3.  根据题目内容和作答，判断题目属于以下哪种类型\
+            ：\n    - 文言文解释\n    - 古诗文默写\n    - 回答问题\n    - 其他类\n\n**输出规则:**\n1.  **保\
+            持原始:** 严格按照OCR的原始识别结果进行输出，禁止进行任何主观修正。\n2.  **内容提取:** 仅返回 `[空格]` 位置的文字内\
+            容作为“学生回答”。\n3.  **格式要求:**\n    *   最终的输出必须是一个结构化的 `JSON` 对象。\n    *  \
+            \ `JSON` 对象需包含 `OCR_result`、`student_answer` 和 `question_type` 三个字段。"
+          execType: single
+    - id: LLM_7L3I
+      type: LLM
+      name: 处理_判断学生是否作答
+      x: 527
+      y: 121
+      config:
+        inputParams:
+        - key: content
+          valueFrom: refer
+        outputParams:
+        - key: result
+          type: String
+          desc: 文本输出
+        nodeParam:
+          promptContent: 请分析这张图片，识别其中是否有学生手写作答。
+          shortMemory:
+            enabled: false
+            type: self
+            round: 3
+            param:
+              key: historyList
+              type: Array<String>
+              valueFrom: refer
+              value: "${sys.historyList}"
+          tryCatchConfig:
+            strategy: noop
+            defaultValues:
+            - key: result
+              type: String
+              desc: 文本输出
+              isSystem: true
+          batchEnable: false
+          modelConfig:
+            modelId: qwen-vl-max-latest
+            params: {}
+            referParams:
+            - type: String
+              key: vlImageUrl
+              desc: 图片地址
+              value: "${Start_bYxoRU.imageurl}"
+              valueFrom: refer
+          retryConfig:
+            retryEnabled: false
+            maxRetries: 3
+            retryInterval: 500
+          concurrentSize: 5
+          processCanOutput: false
+          contextParam:
+            key: historyList
+            type: Array<String>
+            valueFrom: refer
+            value: "${sys.historyList}"
+          sysPromptContent: |
+            你是一个专业的图像内容分析助手。你的任务是严格识别用户提供的图片中是否包含学生手写体作答。请注意，你只需要判断是否存在手写内容，不需要分析内容本身，也不需要识别文字。
+
+            你的判断标准是：
+            1. **有内容**：图片中清晰可见有学生用笔在纸上书写的文字、符号、公式或图形等手写体内容。
+            2. **未作答**：图片中没有上述任何手写体内容，或者手写体内容不清晰、难以辨认。
+
+            你的回答必须简洁明了，只返回“有内容”或“未作答”。
+          batchSize: 50
+          contextSwitch: false
+    - id: Judge_l74s
+      type: Judge
+      name: 路由_学生是否作答
+      x: 977
+      y: 90
+      config:
+        inputParams: []
+        outputParams: []
+        nodeParam:
+          branches:
+          - id: default
+            label: 默认条件
+            targetIds:
+            - Judge_rROy
+          - id: UgfP
+            label: 学生未作答
+            logic: and
+            conditions:
+            - left:
+                valueFrom: refer
+                type: String
+                value: "${LLM_7L3I.result}"
+              right:
+                valueFrom: input
+                type: String
+                value: 未作答
+              operator: contains
+            targetIds:
+            - VariableHandle_3tbg
+    - id: VariableHandle_3tbg
+      type: VariableHandle
+      name: 处理_学生未作答
+      x: 2720
+      y: -23
+      config:
+        inputParams: []
+        outputParams:
+        - key: result
+          type: String
+        nodeParam:
+          jsonParams: []
+          groups:
+          - groupId: hJnm
+            groupName: Group1
+            outputType: String
+            variables:
+            - id: GbzT
+              valueFrom: refer
+              type: String
+            - id: djcL
+              valueFrom: refer
+              type: String
+          templateContent: 学生未作答
+          groupStrategy: firstNotNull
+          type: template
+    - id: LLM_l98G
+      type: LLM
+      name: 识别_参考数据
+      x: 2696
+      y: 484
+      config:
+        inputParams:
+        - key: content
+          valueFrom: refer
+        outputParams:
+        - key: result
+          type: String
+          desc: 文本输出
+        nodeParam:
+          promptContent: 返回图中手写体内容，只要手写体内容，不要返回其他任何内容
+          shortMemory:
+            enabled: false
+            type: self
+            round: 3
+            param:
+              key: historyList
+              type: Array<String>
+              valueFrom: refer
+              value: "${sys.historyList}"
+          tryCatchConfig:
+            strategy: noop
+            defaultValues:
+            - key: result
+              type: String
+              desc: 文本输出
+              isSystem: true
+          batchEnable: false
+          modelConfig:
+            modelId: qwen-vl-max-latest
+            params:
+              temperature: 0.19
+            referParams:
+            - type: String
+              key: vlImageUrl
+              desc: 图片地址
+              value: "${Start_bYxoRU.imageurl}"
+              valueFrom: refer
+            capabilities:
+            - IU
+            - VU
+          retryConfig:
+            retryEnabled: false
+            maxRetries: 3
+            retryInterval: 500
+          concurrentSize: 5
+          processCanOutput: false
+          contextParam:
+            key: historyList
+            type: Array<String>
+            valueFrom: refer
+            value: "${sys.historyList}"
+          sysPromptContent: |-
+            ### 角色
+            你是一个图片识别助手，严格按照用户的要求执行
+          batchSize: 50
+          contextSwitch: false
+    - id: LLM_2iWJ
+      type: LLM
+      name: 处理_两次识别数据整合
+      x: 3202
+      y: 370
+      config:
+        inputParams:
+        - key: content
+          valueFrom: refer
+        outputParams:
+        - key: result
+          type: String
+          desc: 文本输出
+        nodeParam:
+          promptContent: "***原始数据***：\n${LLM_BxaH.result}\n${LLM_ltP5.result}\n***参\
+            考数据***：${LLM_l98G.result}"
+          shortMemory:
+            enabled: false
+            type: self
+            round: 3
+            param:
+              key: historyList
+              type: Array<String>
+              valueFrom: refer
+              value: "${sys.historyList}"
+          tryCatchConfig:
+            strategy: noop
+            defaultValues:
+            - key: result
+              type: String
+              desc: 文本输出
+              isSystem: true
+          batchEnable: false
+          modelConfig:
+            modelId: qwen-max-latest
+            params:
+              maxTokens: 1024
+              temperature: 0.2
+          retryConfig:
+            retryEnabled: false
+            maxRetries: 3
+            retryInterval: 500
+          concurrentSize: 5
+          processCanOutput: false
+          contextParam:
+            key: historyList
+            type: Array<String>
+            valueFrom: refer
+            value: "${sys.historyList}"
+          sysPromptContent: 请识别原始数据中的student_answer字段的值是否与参考和数据相同，若相同则返回原是数据，若不同则将该字段的值替换为参考数据，并将OCR_result字段中的响应的值也进行修改再返回。注意返回格式必须严格与原始数据相同
+          batchSize: 50
+          contextSwitch: false
+  globalConfig:
+    historyMaxRound: 5
