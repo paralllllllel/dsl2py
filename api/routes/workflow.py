@@ -12,7 +12,7 @@ from ..models import (
     TaskStatus
 )
 from ..tasks import task_manager
-from main import DSL2Py
+from ..workflow_cache import workflow_cache
 
 logger = logging.getLogger(__name__)
 
@@ -37,14 +37,8 @@ async def execute_workflow_task(
     await task_manager.update_status(task_id, TaskStatus.RUNNING)
 
     try:
-        # 在线程池中执行（因为 DSL2Py 是同步的）
-        loop = asyncio.get_event_loop()
-        result = await loop.run_in_executor(
-            None,
-            DSL2Py.quick_run,
-            workflow_path,
-            inputs
-        )
+        # 使用缓存执行工作流
+        result = await workflow_cache.execute(workflow_path, inputs)
 
         # 设置结果
         await task_manager.set_result(task_id, result)
@@ -110,14 +104,8 @@ async def run_workflow_sync(request: WorkflowRunRequest):
     logger.info(f"Received sync workflow run request: {request.workflow_path}")
 
     try:
-        # 在线程池中执行
-        loop = asyncio.get_event_loop()
-        result = await loop.run_in_executor(
-            None,
-            DSL2Py.quick_run,
-            request.workflow_path,
-            request.inputs
-        )
+        # 使用缓存执行工作流
+        result = await workflow_cache.execute(request.workflow_path, request.inputs)
 
         return {
             "status": "success",

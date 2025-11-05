@@ -7,7 +7,7 @@ import logging
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
-from .routes import workflow, status, admin
+from .routes import workflow, status, admin, cache, config_info
 from utils.log_config import setup_all_logs
 
 # 配置日志（使用轮转日志，所有日志文件限制为 200MB）
@@ -38,6 +38,8 @@ app.add_middleware(
 app.include_router(workflow.router)
 app.include_router(status.router)
 app.include_router(admin.router)
+app.include_router(cache.router)
+app.include_router(config_info.router)
 
 
 # 根路径
