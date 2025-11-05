@@ -144,20 +144,43 @@ class WorkflowEngine:
                 raise RuntimeError(f"Node execution failed: {current_id}") from e
 
         # 5. 收集 End 节点的结果
+        end_results = self.context.get_end_results()
+        if end_results:
+            last_end_id = self.context.get_last_end_id()
+            if last_end_id and last_end_id in end_results:
+                primary_end_id = last_end_id
+            elif len(end_results) == 1:
+                primary_end_id = next(iter(end_results))
+            else:
+                primary_end_id = None
+
+            if primary_end_id:
+                primary_result = dict(end_results[primary_end_id])
+                primary_result.setdefault('end_id', primary_end_id)
+                if len(end_results) > 1:
+                    primary_result.setdefault('all_end_results', end_results)
+
+                logger.info("=" * 60)
+                logger.info(f"Workflow execution completed successfully at End node: {primary_end_id}")
+                logger.info("=" * 60)
+                return primary_result
+
+            logger.warning("Recorded End results exist but no primary End node could be determined")
+
+        # 回退逻辑：使用配置中的第一个 End 节点
         end_nodes = self.graph.get_end_nodes()
         if not end_nodes:
             logger.warning("No End node found in workflow")
             return {}
 
-        # 返回第一个 End 节点的结果
         end_node = end_nodes[0]
-        result = self.context.get_node_output(end_node.id)
+        fallback_result = self.context.get_node_output(end_node.id)
 
         logger.info("=" * 60)
-        logger.info("Workflow execution completed successfully")
+        logger.info(f"Workflow execution completed successfully (fallback End node: {end_node.id})")
         logger.info("=" * 60)
 
-        return result
+        return fallback_result
 
     def _dependencies_ready(self, node_id: str, visited: set) -> bool:
         """检查节点的所有依赖是否已执行

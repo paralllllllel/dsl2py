@@ -19,6 +19,8 @@ class WorkflowContext:
         self._system_vars: Dict[str, Any] = {
             'historyList': []  # 对话历史
         }
+        self._end_results: Dict[str, Dict[str, Any]] = {}  # 记录实际执行的 End 节点输出
+        self._last_end_id: Optional[str] = None
 
     def set_value(self, node_id: str, field: str, value: Any) -> None:
         """存储节点输出值
@@ -158,6 +160,19 @@ class WorkflowContext:
 
         return template
 
+    def record_end_result(self, node_id: str, result: Dict[str, Any]) -> None:
+        """记录 End 节点的执行结果"""
+        self._end_results[node_id] = dict(result)
+        self._last_end_id = node_id
+
+    def get_end_results(self) -> Dict[str, Dict[str, Any]]:
+        """获取所有已记录的 End 节点结果"""
+        return dict(self._end_results)
+
+    def get_last_end_id(self) -> Optional[str]:
+        """获取最后执行的 End 节点 ID"""
+        return self._last_end_id
+
     def resolve_dict(self, data: Dict[str, Any]) -> Dict[str, Any]:
         """递归解析字典中的所有变量引用
 
@@ -186,6 +201,8 @@ class WorkflowContext:
         """清空所有数据（用于测试或重新执行）"""
         self._data.clear()
         self._system_vars['historyList'] = []
+        self._end_results.clear()
+        self._last_end_id = None
 
     def __repr__(self) -> str:
         """字符串表示"""

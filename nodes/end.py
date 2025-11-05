@@ -40,6 +40,10 @@ class EndNode(BaseNode):
                 # 保存结果到上下文
                 context.set_value(self.id, 'result', result_text)
                 context.set_value(self.id, 'type', 'text')
+                context.record_end_result(self.id, {
+                    'result': result_text,
+                    'type': 'text'
+                })
                 logger.info(f"[{self.id}] End node completed with text output")
                 return {
                     'result': result_text,
@@ -58,6 +62,10 @@ class EndNode(BaseNode):
             # 保存结果到上下文
             context.set_value(self.id, 'result', result_json)
             context.set_value(self.id, 'type', 'json')
+            context.record_end_result(self.id, {
+                'result': result_json,
+                'type': 'json'
+            })
             logger.info(f"[{self.id}] End node completed with JSON output")
             return {
                 'result': result_json,
@@ -68,4 +76,8 @@ class EndNode(BaseNode):
         logger.warning(f"[{self.id}] End node has no output configuration")
         context.set_value(self.id, 'result', '')
         context.set_value(self.id, 'type', 'empty')
+        context.record_end_result(self.id, {
+            'result': '',
+            'type': 'empty'
+        })
         return {'result': '', 'type': 'empty'}

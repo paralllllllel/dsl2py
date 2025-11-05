@@ -101,6 +101,44 @@ class DSLParser:
             if 'target' not in edge:
                 raise ValueError("Each edge must have 'target' field")
 
+        # 校验 Start/End 节点数量
+        start_nodes = [node for node in nodes if node.get('type') == 'Start']
+        if len(start_nodes) != 1:
+            raise ValueError("DSL must contain exactly one Start node")
+
+        end_nodes = [node for node in nodes if node.get('type') == 'End']
+        if len(end_nodes) != 1:
+            raise ValueError("DSL must contain exactly one End node")
+
+        # 校验 End 节点可达性
+        start_id = start_nodes[0].get('id')
+        end_id = end_nodes[0].get('id')
+
+        adjacency = {}
+        for node in nodes:
+            adjacency[node.get('id')] = []
+
+        for edge in edges:
+            source_id = edge.get('source')
+            target_id = edge.get('target')
+            if source_id in adjacency:
+                adjacency[source_id].append(target_id)
+
+        visited = set()
+        stack = [start_id]
+
+        while stack:
+            current = stack.pop()
+            if current in visited:
+                continue
+            visited.add(current)
+            for neighbor in adjacency.get(current, []):
+                if neighbor not in visited:
+                    stack.append(neighbor)
+
+        if end_id not in visited:
+            raise ValueError(f"End node '{end_id}' is not reachable from Start node '{start_id}'")
+
         logger.info("DSL validation passed")
         return True
 
