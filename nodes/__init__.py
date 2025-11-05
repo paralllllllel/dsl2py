@@ -9,6 +9,7 @@ from .end import EndNode
 from .llm import LLMNode
 from .judge import JudgeNode
 from .variable import VariableHandleNode
+from .script import ScriptNode
 
 __all__ = [
     'BaseNode',
@@ -17,6 +18,7 @@ __all__ = [
     'LLMNode',
     'JudgeNode',
     'VariableHandleNode',
+    'ScriptNode',
 ]
 
 # 自动注册所有节点类型

@@ -23,7 +23,17 @@
   - 异步任务执行 ✅
   - 9个 REST API 端点 ✅
   - 完整文档和测试 ✅
+  - 工作流缓存支持 ✅
+  - 配置文件管理 ✅
 - **文档**: 完善（README, DESIGN, QUICKSTART, API_GUIDE）
+
+### 🚧 进行中 (v0.2.1 - Script 节点支持)
+- **Script 节点**: 实现中
+  - [ ] ScriptNode 类实现
+  - [ ] Python 代码执行
+  - [ ] 输入输出参数映射
+  - [ ] 错误处理和重试机制
+  - [ ] 节点注册和测试
 
 ### 📋 待规划 (Phase 4-6 扩展功能)
 - Phase 6.2-6.4: API 增强功能（WebSocket、认证、可视化）
@@ -417,9 +427,9 @@ python main.py template.yml
 
 ## 新增节点类型（扩展方向）
 
+- [🚧] **Script 节点** - 执行 Python 脚本代码（实现中 - v0.2.1）
 - [ ] **WebHook 节点** - HTTP 请求调用
 - [ ] **Database 节点** - 数据库查询/写入
-- [ ] **Code 节点** - 执行任意 Python 代码
 - [ ] **Transform 节点** - 数据转换和映射
 - [ ] **Loop 节点** - 循环执行
 - [ ] **Parallel 节点** - 并行分支
@@ -442,6 +452,15 @@ python main.py template.yml
   - 异步任务执行和状态追踪
   - 自动 API 文档（Swagger + ReDoc）
   - 完整使用指南和测试脚本
+
+### 🚧 v0.2.1 - Script 节点支持（进行中）
+- 日期: 2025-11-05
+- 内容: 新增 Script 节点类型，支持执行 Python 脚本
+- 功能:
+  - Script 节点实现
+  - Python 代码动态执行
+  - 输入输出参数映射
+  - 错误处理和重试机制
 
 ### 📋 v0.3.0 - 可视化（规划）
 - 预计: 2025-11-24
