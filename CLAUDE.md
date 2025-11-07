@@ -59,7 +59,7 @@ YAML DSL → DSLParser → WorkflowGraph → WorkflowEngine (BFS) → Result
 **1. Node System (Decorator-based Factory Pattern)**
 - All nodes inherit from `BaseNode` (`nodes/base.py`)
 - Nodes auto-register via `@NodeRegistry.register('NodeType')` decorator
-- 5 built-in node types: Start, LLM, Judge, VariableHandle, End
+- 6 built-in node types: Start, LLM, Judge, VariableHandle, Script, End
 - To add a new node type: create class in `nodes/`, decorate with `@NodeRegistry.register()`, implement `execute(context, **kwargs)`
 
 **2. Context Management (`core/context.py`)**
@@ -79,6 +79,8 @@ YAML DSL → DSLParser → WorkflowGraph → WorkflowEngine (BFS) → Result
   - End nodes skip dependency checking (may have multiple upstream branches, only some execute)
   - Other nodes with multiple upstream: retry up to 3 times for dependencies, then force execute (handles multi-branch convergence)
   - Judge nodes save `target_ids` to context for routing
+  - Uses `queued` set to prevent duplicate node enqueueing
+  - Dependency checking: all upstream nodes must be in `visited` set before execution (except End nodes)
 
 **5. LLM Integration (`utils/llm_client.py`, `nodes/llm.py`)**
 - Uses OpenAI SDK for API compatibility (DashScope, OpenAI, Azure, etc.)
@@ -87,6 +89,14 @@ YAML DSL → DSLParser → WorkflowGraph → WorkflowEngine (BFS) → Result
   - OR checks if `vlImageUrl` parameter exists
   - OR checks if model name contains 'vl' or 'vision'
 - Vision models require `content` as list with `type: image_url` objects
+
+**6. Script Node (`nodes/script.py`)**
+- Executes user-provided Python code via `exec()`
+- Must define a `main()` function that returns a dict
+- Supports retry mechanism (configurable via `retryConfig`)
+- Error handling strategies: `noop` (return null), `fallback` (use default value), `throw` (raise exception)
+- Input parameters passed as `params` variable in script globals
+- Script execution is sandboxed with limited globals (`json` module + input params)
 
 ### Critical Branch Routing Logic
 
@@ -136,7 +146,9 @@ dsl2py/
 │   ├── server.py       # FastAPI app setup
 │   ├── models.py       # Pydantic data models
 │   ├── tasks.py        # Async task manager
-│   └── routes/         # API endpoints (workflow, status, admin)
+│   ├── workflow_cache.py  # Workflow runner cache (based on file mtime)
+│   ├── config.py       # API configuration management
+│   └── routes/         # API endpoints (workflow, status, admin, cache)
 ├── utils/
 │   └── llm_client.py   # OpenAI-compatible LLM wrapper
 ├── main.py             # CLI entry & high-level API
@@ -180,9 +192,16 @@ Example minimal workflow in `examples/simple_workflow.yml`
 - `GET /task/{task_id}` - Query task status
 - `GET /workflows` - List available workflows
 - `GET /health` - Service health check
-- Plus task management endpoints (see `API_GUIDE.md`)
+- Plus task management and cache control endpoints (see `API_GUIDE.md`)
 
 Access Swagger docs at `http://localhost:8000/docs`
+
+### Workflow Caching
+- API layer caches loaded `WorkflowRunner` instances by file path
+- Cache invalidation triggered by file modification time (`mtime`) changes
+- Cache can be disabled in `config.ini` via `cache_enabled = false` in `[workflow]` section
+- Manual cache control via `/cache/*` endpoints
+- Each cached runner has isolated context (no cross-request contamination)
 
 ## Development Notes
 

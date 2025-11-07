@@ -20,9 +20,9 @@ from main import DSL2Py
 result = DSL2Py.quick_run(
     yaml_path='template.yml',
     inputs={
-        'answer': '光合作用',
-        'subject': '生物',
-        'question': '植物通过[空格]产生氧气'
+        'answer': '',
+        'subject': '',
+        'question': ''
     }
 )
 ```
