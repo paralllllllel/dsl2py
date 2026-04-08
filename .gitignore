@@ -28,7 +28,9 @@ env/
 venv/
 
 # 配置文件（包含敏感信息如API密钥）
-config.ini
+# 忽略所有 config.ini 文件，但保留 config.ini.example
+**/config.ini
+!**/config.ini.example
 
 # 测试
 .pytest_cache/
