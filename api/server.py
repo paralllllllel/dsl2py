@@ -4,10 +4,12 @@ DSL2Py 工作流引擎的 REST API 服务
 """
 
 import logging
+from pathlib import Path
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
-from .routes import workflow, status, admin, cache, config_info
+from fastapi.staticfiles import StaticFiles
+from .routes import workflow, status, admin, cache, config_info, editor
 from utils.log_config import setup_all_logs
 
 # 配置日志（使用轮转日志，所有日志文件限制为 200MB）
@@ -40,6 +42,11 @@ app.include_router(status.router)
 app.include_router(admin.router)
 app.include_router(cache.router)
 app.include_router(config_info.router)
+app.include_router(editor.router)
+
+frontend_dist = Path(__file__).resolve().parents[1] / "frontend" / "dist"
+if frontend_dist.exists():
+    app.mount("/editor-ui", StaticFiles(directory=frontend_dist, html=True), name="editor-ui")
 
 
 # 根路径
