@@ -9,6 +9,7 @@ import configparser
 from pathlib import Path
 from typing import Dict, Any, Optional
 from core.parser import DSLParser
+from core.unified_parser import UnifiedParser
 from core.workflow import WorkflowGraph
 from core.engine import WorkflowEngine
 from utils.llm_client import LLMClient
@@ -136,8 +137,8 @@ class DSL2Py:
 
         dsl2py = cls(**kwargs)
 
-        # 加载并解析 DSL
-        dsl_dict = DSLParser.load_and_validate(yaml_path)
+        # 加载并解析 DSL (支持 Canonical 和 Ali Bailian 格式)
+        dsl_dict = UnifiedParser.load(yaml_path)
 
         # 构建工作流图
         graph = WorkflowGraph(dsl_dict)

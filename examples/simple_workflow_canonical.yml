@@ -1,0 +1,92 @@
+dsl_version: dsl2py/v1alpha1
+kind: workflow
+metadata:
+  id: simple_qa
+  name: 简单问答
+  description: Canonical DSL 最小工作流示例
+  tags: [demo, canonical]
+  source:
+    platform: dsl2py
+workflow:
+  globals:
+    history_max_round: 5
+  graph:
+    nodes:
+      - id: start
+        type: Start
+        name: 开始
+        outputs:
+          - key: question
+            type: string
+            description: 用户问题
+        data: {}
+
+      - id: llm_answer
+        type: LLM
+        name: AI回答
+        inputs:
+          - key: question
+            type: string
+            source:
+              kind: ref
+              value: "${start.question}"
+        outputs:
+          - key: result
+            type: string
+            description: 模型输出
+        data:
+          prompt:
+            system: 你是一个友好的助手，请简洁回答用户的问题。
+            user: "${start.question}"
+          model:
+            provider: dashscope
+            model: qwen-max
+            params:
+              temperature: 0.7
+          response:
+            mode: text
+
+      - id: end
+        type: End
+        name: 结束
+        inputs:
+          - key: result
+            type: string
+            source:
+              kind: ref
+              value: "${llm_answer.result}"
+        data:
+          response:
+            mode: text
+            template: "${llm_answer.result}"
+
+    edges:
+      - id: edge_start_llm
+        source: start
+        target: llm_answer
+        source_handle: out
+        target_handle: in
+      - id: edge_llm_end
+        source: llm_answer
+        target: end
+        source_handle: out
+        target_handle: in
+
+  ui:
+    viewport:
+      x: 0
+      y: 0
+      zoom: 1
+    nodes:
+      start:
+        position:
+          x: 80
+          y: 120
+      llm_answer:
+        position:
+          x: 360
+          y: 120
+      end:
+        position:
+          x: 680
+          y: 120

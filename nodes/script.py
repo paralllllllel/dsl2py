@@ -35,8 +35,11 @@ class ScriptNode(BaseNode):
         try:
             # 获取节点参数
             node_param = self.config.get('nodeParam', {})
-            script_content = node_param.get('scriptContent', '')
-            script_type = node_param.get('scriptType', 'python')
+            runtime_config = self.config.get('runtime', {})
+
+            script_content = node_param.get('scriptContent') or node_param.get('code', '')
+            script_type = node_param.get('scriptType') or node_param.get('language', 'python')
+            entrypoint = node_param.get('entrypoint', 'main')
             
             # 目前只支持 Python
             if script_type != 'python':
@@ -47,12 +50,21 @@ class ScriptNode(BaseNode):
             
             # 获取重试配置
             retry_config = node_param.get('retryConfig', {})
-            retry_enabled = retry_config.get('retryEnabled', False)
-            max_retries = retry_config.get('maxRetries', 3) if retry_enabled else 1
-            
+            runtime_retry = runtime_config.get('retry', {})
+            retry_enabled = retry_config.get('retryEnabled', False) or bool(runtime_retry)
+            max_retries = (
+                retry_config.get('maxRetries') or
+                runtime_retry.get('max_attempts') or
+                3
+            ) if retry_enabled else 1
+
             # 获取错误处理配置
             try_catch_config = node_param.get('tryCatchConfig', {})
-            error_strategy = try_catch_config.get('strategy', 'noop')  # noop/fallback/throw
+            error_strategy = (
+                try_catch_config.get('strategy') or
+                runtime_retry.get('on_error') or
+                'noop'
+            )  # noop/fallback/throw
             
             # 执行脚本（带重试）
             result = None
@@ -60,7 +72,7 @@ class ScriptNode(BaseNode):
             
             for attempt in range(max_retries):
                 try:
-                    result = self._execute_script(script_content, input_params)
+                    result = self._execute_script(script_content, input_params, entrypoint)
                     break  # 成功则跳出重试循环
                 except Exception as e:
                     last_error = e
@@ -93,7 +105,7 @@ class ScriptNode(BaseNode):
             logger.error(f"[{self.id}] Script node failed: {e}", exc_info=True)
             raise
     
-    def _execute_script(self, script_content: str, input_params: Dict[str, Any]) -> Dict[str, Any]:
+    def _execute_script(self, script_content: str, input_params: Dict[str, Any], entrypoint: str) -> Dict[str, Any]:
         """执行 Python 脚本
         
         Args:
@@ -115,11 +127,11 @@ class ScriptNode(BaseNode):
         # 执行脚本代码
         exec(script_content, script_globals, script_locals)
         
-        # 调用 main 函数
-        if 'main' not in script_locals:
-            raise ValueError("Script must define a 'main()' function")
-        
-        main_func = script_locals['main']
+        # 调用入口函数
+        if entrypoint not in script_locals:
+            raise ValueError(f"Script must define a '{entrypoint}()' function")
+
+        main_func = script_locals[entrypoint]
         result = main_func()
         
         # 确保返回值是字典格式

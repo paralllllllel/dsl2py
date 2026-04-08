@@ -49,14 +49,14 @@ class LLMNode(BaseNode):
         node_param = self.config.get('nodeParam', {})
 
         # 解析提示词
-        sys_prompt = node_param.get('sysPromptContent', '')
-        user_prompt = node_param.get('promptContent', '')
+        sys_prompt = self._get_system_prompt(node_param)
+        user_prompt = self._get_user_prompt(node_param)
 
         sys_prompt = self._resolve_template(sys_prompt, context)
         user_prompt = self._resolve_template(user_prompt, context)
 
         # 获取模型配置
-        model_config = node_param.get('modelConfig', {})
+        model_config = self._get_model_config(node_param)
         model_id = model_config.get('modelId', 'qwen-max')
         params = model_config.get('params', {})
         refer_params = model_config.get('referParams', [])
@@ -133,6 +133,42 @@ class LLMNode(BaseNode):
 
             # 重新抛出异常
             raise
+
+    def _get_system_prompt(self, node_param: Dict[str, Any]) -> str:
+        """兼容获取系统提示词"""
+        if 'sysPromptContent' in node_param:
+            return node_param.get('sysPromptContent', '')
+
+        prompt = node_param.get('prompt', {})
+        return prompt.get('system', '')
+
+    def _get_user_prompt(self, node_param: Dict[str, Any]) -> str:
+        """兼容获取用户提示词"""
+        if 'promptContent' in node_param:
+            return node_param.get('promptContent', '')
+
+        prompt = node_param.get('prompt', {})
+        return prompt.get('user', '')
+
+    def _get_model_config(self, node_param: Dict[str, Any]) -> Dict[str, Any]:
+        """兼容获取模型配置"""
+        if 'modelConfig' in node_param:
+            return node_param.get('modelConfig', {})
+
+        model = node_param.get('model', {})
+        refer_params = (
+            model.get('refer_params') or
+            model.get('referParams') or
+            []
+        )
+        capabilities = model.get('capabilities', [])
+
+        return {
+            'modelId': model.get('model', 'qwen-max'),
+            'params': model.get('params', {}),
+            'referParams': refer_params,
+            'capabilities': capabilities,
+        }
 
     def _call_text_llm(
         self,

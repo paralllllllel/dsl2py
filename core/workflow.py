@@ -57,8 +57,12 @@ class WorkflowGraph:
         for edge_config in edges_config:
             source_id = edge_config['source']
             target_id = edge_config['target']
-            source_handle = edge_config.get('sourceHandle')
-            target_handle = edge_config.get('targetHandle')
+
+            # 支持两种边字段格式：
+            # - Canonical: source_handle / target_handle (snake_case)
+            # - Legacy: sourceHandle / targetHandle (camelCase)
+            source_handle = edge_config.get('source_handle') or edge_config.get('sourceHandle')
+            target_handle = edge_config.get('target_handle') or edge_config.get('targetHandle')
 
             # 验证节点存在
             if source_id not in self.nodes:

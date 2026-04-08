@@ -33,25 +33,33 @@ class JudgeNode(BaseNode):
         branches = node_param.get('branches', [])
 
         # 先找出 default 分支
+        # 支持两种格式：
+        # - Legacy: branch['id'] == 'default'
+        # - Canonical: branch['key'] == 'default' or branch['is_default'] == True
         default_branch = None
         condition_branches = []
 
         for branch in branches:
-            if branch.get('id') == 'default':
+            branch_key = branch.get('key') or branch.get('id', '')
+            is_default = branch.get('is_default', branch_key == 'default')
+
+            if is_default:
                 default_branch = branch
             else:
                 condition_branches.append(branch)
 
         # 先评估所有条件分支
         for branch in condition_branches:
-            branch_id = branch.get('id')
+            # 支持 Legacy (id) 和 Canonical (key) 格式
+            branch_id = branch.get('key') or branch.get('id')
             branch_label = branch.get('label', branch_id)
             conditions = branch.get('conditions', [])
             logic = branch.get('logic', 'and')
 
             logger.info(f"[{self.id}] Evaluating branch: {branch_label}")
             if self._evaluate_conditions(conditions, logic, context):
-                target_ids = branch.get('targetIds', [])
+                # 支持 Legacy (targetIds) 和 Canonical (targets) 格式
+                target_ids = branch.get('targets') or branch.get('targetIds', [])
                 logger.info(f"[{self.id}] ✓ Matched branch: {branch_label} -> {target_ids}")
                 result = {
                     'branch_id': branch_id,
@@ -68,9 +76,9 @@ class JudgeNode(BaseNode):
 
         # 如果没有条件分支匹配，使用 default 分支
         if default_branch:
-            branch_id = default_branch.get('id')
+            branch_id = default_branch.get('key') or default_branch.get('id')
             branch_label = default_branch.get('label', branch_id)
-            target_ids = default_branch.get('targetIds', [])
+            target_ids = default_branch.get('targets') or default_branch.get('targetIds', [])
             logger.info(f"[{self.id}] Matched default branch: {branch_label} -> {target_ids}")
             result = {
                 'branch_id': branch_id,
@@ -179,6 +187,15 @@ class JudgeNode(BaseNode):
         Returns:
             解析后的值
         """
+        source = config.get('source')
+        if isinstance(source, dict):
+            source_kind = source.get('kind', 'literal')
+            source_value = source.get('value', '')
+
+            if source_kind in ('ref', 'system'):
+                return self._resolve_template(source_value, context)
+            return source_value
+
         value_from = config.get('valueFrom', 'input')
         value = config.get('value', '')
 
@@ -200,9 +217,10 @@ class JudgeNode(BaseNode):
             转换后的值
         """
         try:
-            if target_type == 'Number':
+            normalized_type = str(target_type).lower()
+            if normalized_type == 'number':
                 return float(value)
-            elif target_type == 'Boolean':
+            elif normalized_type == 'boolean':
                 return str(value).lower() in ('true', '1', 'yes')
             else:
                 return str(value)

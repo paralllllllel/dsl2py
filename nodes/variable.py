@@ -31,7 +31,7 @@ class VariableHandleNode(BaseNode):
         logger.info(f"[{self.id}] VariableHandle node executing")
 
         node_param = self.config.get('nodeParam', {})
-        handle_type = node_param.get('type', 'template')
+        handle_type = node_param.get('type') or node_param.get('mode', 'template')
 
         if handle_type == 'template':
             result = self._handle_template(node_param, context)
@@ -57,9 +57,9 @@ class VariableHandleNode(BaseNode):
         Returns:
             处理结果
         """
-        template_content = node_param.get('templateContent', '')
+        template_content = node_param.get('templateContent') or node_param.get('template', '')
         groups = node_param.get('groups', [])
-        group_strategy = node_param.get('groupStrategy', 'firstNotNull')
+        group_strategy = node_param.get('groupStrategy') or node_param.get('group_strategy', 'firstNotNull')
 
         # 如果有模板内容，直接渲染
         if template_content:
@@ -85,7 +85,7 @@ class VariableHandleNode(BaseNode):
         Returns:
             处理结果
         """
-        json_params = node_param.get('jsonParams', [])
+        json_params = node_param.get('jsonParams') or node_param.get('json_params', [])
         result = {}
 
         for param in json_params:
