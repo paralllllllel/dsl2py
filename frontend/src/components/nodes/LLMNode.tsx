@@ -17,30 +17,19 @@ function LLMNode({ data, selected }: LLMNodeProps) {
   const modelId = (model.model as string) || (modelConfig.modelId as string) || 'unknown';
 
   return (
-    <div
-      style={{
-        padding: '12px 16px',
-        borderRadius: '8px',
-        background: '#8b5cf6',
-        color: 'white',
-        fontWeight: 500,
-        boxShadow: selected ? '0 0 0 2px #7c3aed' : '0 2px 4px rgba(0,0,0,0.1)',
-        minWidth: '140px',
-        textAlign: 'center',
-      }}
-    >
+    <div className={`flow-node flow-node-llm ${selected ? 'selected' : ''}`}>
       <Handle
         type="target"
         position={Position.Left}
-        style={{ background: '#7c3aed', width: 8, height: 8 }}
+        className="flow-handle flow-handle-target"
       />
-      <div style={{ fontSize: '12px', opacity: 0.9 }}>🤖 LLM</div>
-      <div>{data.label}</div>
-      <div style={{ fontSize: '10px', opacity: 0.7, marginTop: '4px' }}>{modelId}</div>
+      <div className="flow-node-label">LLM</div>
+      <div className="flow-node-title">{data.label}</div>
+      <div className="flow-node-badge">{modelId}</div>
       <Handle
         type="source"
         position={Position.Right}
-        style={{ background: '#7c3aed', width: 8, height: 8 }}
+        className="flow-handle flow-handle-source"
       />
     </div>
   );

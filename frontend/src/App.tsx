@@ -1,22 +1,24 @@
-import { useCallback, useEffect, useMemo } from 'react';
+import { useCallback, useEffect, useMemo, useState, useRef } from 'react';
 import {
   ReactFlow,
   Background,
-  Controls,
   MiniMap,
   applyNodeChanges,
   applyEdgeChanges,
   addEdge,
+  ReactFlowProvider,
 } from '@xyflow/react';
 import '@xyflow/react/dist/style.css';
 
 import { nodeTypes } from './components/nodes';
 import PropertyPanel from './components/PropertyPanel';
+import CustomToolbar from './components/CustomToolbar';
+import Sidebar from './components/Sidebar';
 import { useEditorStore } from './hooks/useEditorStore';
 import { useEditorApi } from './hooks/useApi';
 import { dslToRf, rfToDsl } from './utils/adapter';
 import type { DSLNodeData } from './types/reactflow';
-import { Save, ArrowLeft } from './components/Icons';
+import { Save, ArrowLeft, Loader2, Workflow, Sun, Moon } from 'lucide-react';
 import './index.css';
 
 function WorkflowList() {
@@ -35,91 +37,115 @@ function WorkflowList() {
   }, [readWorkflow, openWorkflow]);
 
   if (loading && workflows.length === 0) {
-    return <div className="workflow-list"><p>加载中...</p></div>;
+    return <div className="flex h-full items-center justify-center text-slate-400"><Loader2 className="animate-spin w-8 h-8" /></div>;
   }
 
   return (
-    <div className="workflow-list">
-      <h2>工作流列表</h2>
-      {error && <div className="error-banner">{error}</div>}
-      <div className="workflow-grid">
-        {workflows.map((wf) => (
-          <div
-            key={wf.path}
-            className="workflow-card"
-            onClick={() => handleSelectWorkflow(wf.path, wf.name)}
-          >
-            <h3>{wf.name}</h3>
-            <p>{wf.directory}/{wf.path.split('/').pop()}</p>
-          </div>
-        ))}
+    <div className="flex-1 p-10 bg-[var(--bg-base)] overflow-y-auto">
+      <div className="max-w-6xl mx-auto">
+        <h2 className="text-3xl font-bold text-[var(--text-primary)] mb-2 mt-4 tracking-tight">工作流列表</h2>
+        <p className="text-[var(--text-secondary)] mb-8 font-medium">选择一个工作流进行编辑与执行</p>
+        {error && <div className="mb-6 p-4 rounded-lg bg-red-500/10 border border-red-500/20 text-red-400 backdrop-blur">{error}</div>}
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          {workflows.map((wf) => (
+            <div
+              key={wf.path}
+              className="group relative p-6 bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-2xl cursor-pointer hover:border-[var(--accent-amber)] hover:shadow-lg transition-all duration-300 transform hover:-translate-y-1"
+              onClick={() => handleSelectWorkflow(wf.path, wf.name)}
+            >
+              <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-amber-500 to-teal-500 opacity-0 group-hover:opacity-100 transition-opacity rounded-t-2xl" />
+              <div className="w-12 h-12 bg-[var(--bg-elevated)] rounded-xl flex items-center justify-center mb-4 text-[var(--accent-amber)] group-hover:scale-110 transition-transform shadow-inner">
+                <Workflow size={22} className="opacity-90" />
+              </div>
+              <h3 className="text-lg font-bold text-[var(--text-primary)] mb-1">{wf.name}</h3>
+              <p className="text-sm text-[var(--text-muted)] font-mono tracking-tight">{wf.directory}/{wf.path.split('/').pop()}</p>
+            </div>
+          ))}
+        </div>
       </div>
     </div>
   );
 }
 
-function WorkflowEditor() {
+function WorkflowEditorContent({ theme, onThemeToggle }: { theme: 'dark' | 'light'; onThemeToggle: () => void }) {
   const store = useEditorStore();
   const api = useEditorApi();
   const { viewport, setViewport } = useEditorStore();
+  
+  const reactFlowWrapper = useRef<HTMLDivElement>(null);
+  const [reactFlowInstance, setReactFlowInstance] = useState<any>(null);
 
-  // 处理节点变化
   const handleNodesChange = useCallback((changes: any[]) => {
-    const updatedNodes = applyNodeChanges(changes, store.nodes as any[]);
-    store.setNodes(updatedNodes);
+    store.setNodes(applyNodeChanges(changes, store.nodes as any[]));
   }, [store]);
 
-  // 处理边变化
   const handleEdgesChange = useCallback((changes: any[]) => {
-    const updatedEdges = applyEdgeChanges(changes, store.edges as any[]);
-    store.setEdges(updatedEdges);
+    store.setEdges(applyEdgeChanges(changes, store.edges as any[]));
   }, [store]);
 
-  // 处理新连线（拖拽连线后松手）
   const handleConnect = useCallback((connection: any) => {
     const updatedEdges = addEdge(
       {
         ...connection,
         id: `edge-${connection.source}-${connection.sourceHandle || 'out'}-${connection.target}-${connection.targetHandle || 'in'}-${Date.now()}`,
         data: {},
+        animated: true,
       },
       store.edges as any[]
     );
     store.setEdges(updatedEdges);
   }, [store]);
 
-  // 处理节点选择
+  const onDragOver = useCallback((event: any) => {
+    event.preventDefault();
+    event.dataTransfer.dropEffect = 'move';
+  }, []);
+
+  const onDrop = useCallback(
+    (event: any) => {
+      event.preventDefault();
+
+      const type = event.dataTransfer.getData('application/reactflow');
+      const label = event.dataTransfer.getData('application/label');
+
+      if (typeof type === 'undefined' || !type || !reactFlowInstance) {
+        return;
+      }
+
+      const position = reactFlowInstance.screenToFlowPosition({
+        x: event.clientX,
+        y: event.clientY,
+      });
+      const newNode = {
+        id: `${type}-${Date.now()}`,
+        type,
+        position,
+        data: { label },
+      };
+
+      store.setNodes([...store.nodes, newNode]);
+    },
+    [reactFlowInstance, store]
+  );
+
   const handleNodeClick = useCallback((_: any, node: any) => {
     store.setSelectedNodeId(node.id);
   }, [store]);
 
-  // 处理画布点击
   const handlePaneClick = useCallback(() => {
     store.setSelectedNodeId(null);
   }, [store]);
 
-  // 更新节点
   const handleUpdateNode = useCallback((nodeId: string, data: Partial<DSLNodeData>) => {
-    const updatedNodes = (store.nodes as any[]).map((node: any) => {
-      if (node.id === nodeId) {
-        return { ...node, data: { ...node.data, ...data } };
-      }
+    store.setNodes((store.nodes as any[]).map((node: any) => {
+      if (node.id === nodeId) return { ...node, data: { ...node.data, ...data } };
       return node;
-    });
-    store.setNodes(updatedNodes);
+    }));
   }, [store]);
 
-  // 保存工作流
   const handleSave = useCallback(async () => {
     if (!store.currentPath || !store.originalDsl) return;
-
-    const { dsl, layout } = rfToDsl(
-      store.nodes as any,
-      store.edges as any,
-      store.originalDsl,
-      store.viewport
-    );
-
+    const { dsl, layout } = rfToDsl(store.nodes as any, store.edges as any, store.originalDsl, store.viewport);
     try {
       await api.saveWorkflow(store.currentPath, dsl, layout);
       store.setDirty(false);
@@ -128,13 +154,8 @@ function WorkflowEditor() {
     }
   }, [store, api]);
 
-  // 关闭工作流
   const handleClose = useCallback(() => {
-    if (store.isDirty) {
-      if (!confirm('有未保存的更改，确定要关闭吗？')) {
-        return;
-      }
-    }
+    if (store.isDirty && !confirm('有未保存的更改，确定要关闭吗？')) return;
     store.closeWorkflow();
   }, [store]);
 
@@ -143,51 +164,48 @@ function WorkflowEditor() {
   }, [store.nodes, store.selectedNodeId]);
 
   return (
-    <div className="main">
-      <div className="canvas-container">
-        <div className="toolbar">
-          <button className="btn btn-secondary" onClick={handleClose}>
-            <ArrowLeft size={14} /> 返回
+    <div className="flex-1 flex overflow-hidden">
+      <Sidebar />
+      <div className="flex-1 relative bg-[var(--bg-base)]" ref={reactFlowWrapper}>
+        <div className="absolute top-4 left-4 z-10 flex items-center gap-3">
+          <button 
+            className="flex items-center gap-2 px-3 py-1.5 bg-[var(--bg-elevated)] hover:bg-[var(--bg-surface)] text-[var(--text-primary)] rounded-lg text-sm font-medium transition-all shadow-md mt-1 border border-[var(--border-default)]"
+            onClick={handleClose}
+          >
+            <ArrowLeft size={16} /> 返回
           </button>
-          <button
-            className="btn btn-primary"
+          <button 
+            className={`flex items-center gap-2 px-4 py-1.5 rounded-lg text-sm font-semibold transition-all shadow-md mt-1 ${store.isDirty ? 'bg-[var(--accent-amber)] text-white shadow-[var(--accent-amber-glow)] hover:brightness-110' : 'bg-[var(--bg-elevated)] text-[var(--text-muted)] cursor-not-allowed border border-[var(--border-default)]'}`}
             onClick={handleSave}
             disabled={!store.isDirty}
           >
-            <Save size={14} /> 保存
+            <Save size={16} /> 保存
           </button>
-          {store.isDirty && <span className="dirty-indicator" title="有未保存的更改" />}
+          {store.isDirty && <span className="w-2 h-2 rounded-full bg-amber-500 animate-pulse ml-1" title="有未保存的更改" />}
         </div>
-
+        
         <ReactFlow
           nodes={store.nodes as any[]}
           edges={store.edges as any[]}
           onNodesChange={handleNodesChange}
           onEdgesChange={handleEdgesChange}
           onConnect={handleConnect}
+          onInit={setReactFlowInstance}
+          onDrop={onDrop}
+          onDragOver={onDragOver}
           onNodeClick={handleNodeClick}
           onPaneClick={handlePaneClick}
           nodeTypes={nodeTypes as any}
           viewport={viewport}
           onViewportChange={(vp: any) => setViewport(vp)}
-          style={{ background: 'var(--bg-primary)' }}
           fitView
+          defaultEdgeOptions={{
+            type: 'smoothstep'
+          }}
+          className={theme}
         >
-          <Background color="#2a2a4a" gap={20} />
-          <Controls style={{ background: 'var(--bg-secondary)', borderColor: 'var(--border)' }} />
-          <MiniMap
-            style={{ background: 'var(--bg-secondary)', borderColor: 'var(--border)' }}
-            nodeColor={(node: any) => {
-              switch (node.type) {
-                case 'Start': return '#22c55e';
-                case 'End': return '#ef4444';
-                case 'LLM': return '#8b5cf6';
-                case 'Judge': return '#f59e0b';
-                case 'Script': return '#3b82f6';
-                default: return '#6b7280';
-              }
-            }}
-          />
+          <Background color={theme === 'dark' ? 'rgba(255,255,255,0.04)' : 'rgba(0,0,0,0.04)'} gap={24} size={2} variant="dots" />
+          <CustomToolbar theme={theme} onThemeToggle={onThemeToggle} />
         </ReactFlow>
       </div>
 
@@ -202,23 +220,41 @@ function WorkflowEditor() {
 
 export default function App() {
   const { mode, loading, error } = useEditorStore();
+  const [theme, setTheme] = useState<'dark' | 'light'>('dark');
+
+  const handleThemeToggle = useCallback(() => setTheme(p => p === 'dark' ? 'light' : 'dark'), []);
 
   return (
-    <div className="app">
-      <header className="header">
-        <div className="header-left">
-          <h1>DSL2Py 工作流编辑器</h1>
+    <div className={`app h-screen w-screen flex flex-col font-sans overflow-hidden transition-colors duration-300 ${theme}`}>
+      <header className="h-[60px] border-b border-[var(--border-subtle)] bg-[var(--bg-glass)] backdrop-blur-md px-6 flex items-center justify-between shadow-sm z-50">
+        <div className="flex items-center gap-3">
+          <div className="w-8 h-8 rounded-lg bg-[linear-gradient(135deg,var(--accent-amber),var(--accent-teal))] flex items-center justify-center shadow-lg shadow-amber-500/20">
+            <span className="text-slate-950 font-bold text-sm tracking-tighter">D2</span>
+          </div>
+          <h1 className="text-[17px] font-bold tracking-tight text-[var(--text-primary)]">DSL2Py Studio</h1>
         </div>
-        <div className="header-right">
-          {error && <span style={{ color: '#ef4444', fontSize: '14px' }}>{error}</span>}
+        <div className="flex items-center gap-4">
+          {error && <span className="text-red-400 text-sm font-medium">{error}</span>}
+          <button 
+            className="p-2 rounded-lg bg-[var(--bg-elevated)] hover:bg-[var(--bg-surface)] text-[var(--text-primary)] transition-colors border border-[var(--border-default)]"
+            onClick={handleThemeToggle}
+          >
+            {theme === 'dark' ? <Sun size={18} /> : <Moon size={18} />}
+          </button>
         </div>
       </header>
 
-      {mode === 'list' ? <WorkflowList /> : <WorkflowEditor />}
+      {mode === 'list' ? (
+        <WorkflowList />
+      ) : (
+        <ReactFlowProvider>
+          <WorkflowEditorContent theme={theme} onThemeToggle={handleThemeToggle} />
+        </ReactFlowProvider>
+      )}
 
       {loading && (
-        <div className="loading-overlay">
-          <div className="loading-spinner" />
+        <div className="fixed inset-0 bg-[var(--bg-glass)]/60 backdrop-blur-sm z-[9999] flex items-center justify-center">
+          <Loader2 className="w-10 h-10 animate-spin text-[var(--accent-amber)]" />
         </div>
       )}
     </div>

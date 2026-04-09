@@ -22,30 +22,16 @@ function JudgeNode({ data, selected }: JudgeNodeProps) {
   const branchCount = branches.length;
 
   return (
-    <div
-      style={{
-        padding: '12px 16px',
-        borderRadius: '8px',
-        background: '#f59e0b',
-        color: 'white',
-        fontWeight: 500,
-        boxShadow: selected ? '0 0 0 2px #d97706' : '0 2px 4px rgba(0,0,0,0.1)',
-        minWidth: '140px',
-        textAlign: 'center',
-      }}
-    >
+    <div className={`flow-node flow-node-judge ${selected ? 'selected' : ''}`}>
       <Handle
         type="target"
         position={Position.Left}
-        style={{ background: '#d97706', width: 8, height: 8 }}
+        className="flow-handle flow-handle-target"
       />
-      <div style={{ fontSize: '12px', opacity: 0.9 }}>⚖️ Judge</div>
-      <div>{data.label}</div>
-      <div style={{ fontSize: '10px', opacity: 0.7, marginTop: '4px' }}>
-        {branchCount} branch{branchCount !== 1 ? 'es' : ''}
-      </div>
+      <div className="flow-node-label">JUDGE</div>
+      <div className="flow-node-title">{data.label}</div>
+      <div className="flow-node-badge">{branchCount} branch{branchCount !== 1 ? 'es' : ''}</div>
 
-      {/* 分支输出 */}
       {branches.map((branch, index) => {
         const branchKey = (branch.key || branch.id || `branch_${index}`) as string;
         const isDefault = branchKey === 'default' || branch.is_default;
@@ -56,12 +42,8 @@ function JudgeNode({ data, selected }: JudgeNodeProps) {
             type="source"
             position={Position.Right}
             id={branchKey}
-            style={{
-              background: isDefault ? '#6b7280' : '#d97706',
-              width: 8,
-              height: 8,
-              top: `${40 + (index + 1) * 20}px`,
-            }}
+            className={`flow-handle flow-handle-source ${isDefault ? 'flow-handle-default' : ''}`}
+            style={{ top: `${50 + (index + 1) * 24}px` }}
           />
         );
       })}

@@ -1,268 +1,578 @@
+@import "tailwindcss";
+
+/* ============================================
+   DSL2Py Workflow Editor - Design System
+   Aesthetic: Refined Terminal / IDE-like
+   ============================================ */
+
+/* ---------- CSS Custom Properties ---------- */
 :root {
-  --bg-primary: #1a1a2e;
-  --bg-secondary: #16213e;
-  --bg-tertiary: #0f3460;
-  --text-primary: #eaeaea;
-  --text-secondary: #a0a0a0;
-  --accent: #e94560;
-  --border: #2a2a4a;
+  /* Dark Theme (Default) */
+  --bg-base: #0c0e14;
+  --bg-surface: #12151f;
+  --bg-elevated: #1a1e2a;
+  --bg-glass: rgba(18, 21, 31, 0.75);
+
+  --text-primary: #e2e8f0;
+  --text-secondary: #94a3b8;
+  --text-muted: #64748b;
+
+  --accent-amber: #f59e0b;
+  --accent-amber-glow: rgba(245, 158, 11, 0.35);
+  --accent-teal: #14b8a6;
+  --accent-teal-glow: rgba(20, 184, 166, 0.35);
+
+  --border-subtle: rgba(148, 163, 184, 0.08);
+  --border-default: rgba(148, 163, 184, 0.12);
+  --border-strong: rgba(148, 163, 184, 0.2);
+
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.3);
+  --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.4);
+  --shadow-lg: 0 8px 32px rgba(0, 0, 0, 0.5);
+  --shadow-glow-amber: 0 0 24px var(--accent-amber-glow);
+
+  /* Node Colors */
+  --node-start: #22c55e;
+  --node-end: #ef4444;
+  --node-llm: #a855f7;
+  --node-judge: #f59e0b;
+  --node-script: #3b82f6;
+  --node-variable: #06b6d4;
+
+  /* Spacing */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+
+  /* Radius */
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --radius-xl: 20px;
+
+  /* Transitions */
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
-* {
+/* ---------- Light Theme ---------- */
+.app.light {
+  --bg-base: #faf9f7;
+  --bg-surface: #ffffff;
+  --bg-elevated: #f1f0ee;
+  --bg-glass: rgba(255, 255, 255, 0.85);
+
+  --text-primary: #1e293b;
+  --text-secondary: #475569;
+  --text-muted: #94a3b8;
+
+  --accent-amber: #d97706;
+  --accent-amber-glow: rgba(217, 119, 6, 0.2);
+  --accent-teal: #0d9488;
+  --accent-teal-glow: rgba(13, 148, 136, 0.2);
+
+  --border-subtle: rgba(0, 0, 0, 0.04);
+  --border-default: rgba(0, 0, 0, 0.08);
+  --border-strong: rgba(0, 0, 0, 0.15);
+
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.05);
+  --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.08);
+  --shadow-lg: 0 8px 32px rgba(0, 0, 0, 0.12);
+  --shadow-glow-amber: 0 0 24px var(--accent-amber-glow);
+}
+
+/* ---------- Reset & Base ---------- */
+*, *::before, *::after {
   box-sizing: border-box;
   margin: 0;
   padding: 0;
 }
 
-body {
-  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
-  background: var(--bg-primary);
-  color: var(--text-primary);
-  line-height: 1.5;
+html, body, #root {
+  height: 100%;
+  width: 100%;
 }
 
+body {
+  font-family: 'DM Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+  background: var(--bg-base);
+  color: var(--text-primary);
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  overflow: hidden;
+}
+
+::selection {
+  background: var(--accent-amber);
+  color: var(--bg-base);
+}
+
+/* ---------- App Layout ---------- */
 .app {
   display: flex;
   flex-direction: column;
   height: 100vh;
+  background: var(--bg-base);
+  transition: background-color 0.3s var(--ease-out);
 }
 
-/* Header */
+/* ---------- Header ---------- */
 .header {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 12px 24px;
-  background: var(--bg-secondary);
-  border-bottom: 1px solid var(--border);
+  padding: var(--space-4) var(--space-6);
+  background: var(--bg-glass);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border-bottom: 1px solid var(--border-subtle);
+  z-index: 100;
+  min-height: 60px;
 }
 
 .header-left {
   display: flex;
   align-items: center;
-  gap: 16px;
+  gap: var(--space-4);
+}
+
+.header-logo {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.header-logo-icon {
+  width: 28px;
+  height: 28px;
+  background: linear-gradient(135deg, var(--accent-amber) 0%, var(--accent-teal) 100%);
+  border-radius: var(--radius-sm);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--bg-base);
+  box-shadow: var(--shadow-glow-amber);
 }
 
 .header h1 {
-  font-size: 18px;
+  font-family: 'Outfit', sans-serif;
+  font-size: 17px;
   font-weight: 600;
+  letter-spacing: -0.02em;
+  color: var(--text-primary);
 }
 
 .header-right {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: var(--space-3);
 }
 
-/* Buttons */
+/* ---------- Buttons ---------- */
 .btn {
-  padding: 8px 16px;
-  border-radius: 6px;
-  border: none;
-  font-size: 14px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-4);
+  border-radius: var(--radius-md);
+  border: 1px solid transparent;
+  font-family: 'DM Sans', sans-serif;
+  font-size: 13px;
   font-weight: 500;
   cursor: pointer;
-  transition: all 0.2s;
+  transition: all 0.2s var(--ease-out);
+  white-space: nowrap;
 }
 
 .btn-primary {
-  background: var(--accent);
-  color: white;
+  background: var(--accent-amber);
+  color: var(--bg-base);
+  border-color: var(--accent-amber);
+  box-shadow: var(--shadow-md), var(--shadow-glow-amber);
 }
 
 .btn-primary:hover {
-  background: #d63d56;
+  background: #e69100;
+  transform: translateY(-1px);
+  box-shadow: var(--shadow-lg), 0 0 32px var(--accent-amber-glow);
+}
+
+.btn-primary:active {
+  transform: translateY(0);
 }
 
 .btn-primary:disabled {
-  background: #6b7280;
+  background: var(--text-muted);
+  border-color: var(--text-muted);
+  box-shadow: none;
   cursor: not-allowed;
+  transform: none;
 }
 
 .btn-secondary {
-  background: var(--bg-tertiary);
+  background: var(--bg-elevated);
   color: var(--text-primary);
-  border: 1px solid var(--border);
+  border-color: var(--border-default);
 }
 
 .btn-secondary:hover {
-  background: var(--border);
+  background: var(--bg-surface);
+  border-color: var(--border-strong);
+}
+
+.btn-ghost {
+  background: transparent;
+  color: var(--text-secondary);
+  border-color: transparent;
+  padding: var(--space-2);
+}
+
+.btn-ghost:hover {
+  background: var(--bg-elevated);
+  color: var(--text-primary);
 }
 
 .btn-icon {
-  padding: 8px;
-  background: transparent;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  background: var(--bg-elevated);
   color: var(--text-secondary);
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-md);
 }
 
 .btn-icon:hover {
+  background: var(--bg-surface);
   color: var(--text-primary);
-  background: var(--bg-tertiary);
+  border-color: var(--border-strong);
 }
 
-/* Main Content */
+.btn-icon svg {
+  width: 16px;
+  height: 16px;
+}
+
+/* ---------- Main Content ---------- */
 .main {
   flex: 1;
   display: flex;
   overflow: hidden;
+  position: relative;
 }
 
-/* Workflow List */
+/* ---------- Workflow List View ---------- */
 .workflow-list {
   flex: 1;
-  padding: 24px;
+  padding: var(--space-8);
   overflow-y: auto;
+  background: var(--bg-base);
 }
 
-.workflow-list h2 {
-  font-size: 20px;
-  margin-bottom: 16px;
+.workflow-list-header {
+  margin-bottom: var(--space-6);
+}
+
+.workflow-list-header h2 {
+  font-family: 'Outfit', sans-serif;
+  font-size: 24px;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  color: var(--text-primary);
+  margin-bottom: var(--space-2);
+}
+
+.workflow-list-header p {
+  font-size: 14px;
+  color: var(--text-secondary);
 }
 
 .workflow-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
-  gap: 16px;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: var(--space-5);
 }
 
 .workflow-card {
-  padding: 16px;
-  background: var(--bg-secondary);
-  border: 1px solid var(--border);
-  border-radius: 8px;
+  padding: var(--space-5);
+  background: var(--bg-surface);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-lg);
   cursor: pointer;
-  transition: all 0.2s;
+  transition: all 0.25s var(--ease-out);
+  position: relative;
+  overflow: hidden;
+}
+
+.workflow-card::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: linear-gradient(90deg, var(--accent-amber), var(--accent-teal));
+  opacity: 0;
+  transition: opacity 0.2s;
 }
 
 .workflow-card:hover {
-  border-color: var(--accent);
-  transform: translateY(-2px);
+  border-color: var(--accent-amber);
+  transform: translateY(-4px);
+  box-shadow: var(--shadow-lg), 0 0 0 1px var(--accent-amber-glow);
+}
+
+.workflow-card:hover::before {
+  opacity: 1;
+}
+
+.workflow-card-icon {
+  width: 40px;
+  height: 40px;
+  background: var(--bg-elevated);
+  border-radius: var(--radius-md);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: var(--space-4);
+  font-size: 18px;
 }
 
 .workflow-card h3 {
-  font-size: 16px;
-  margin-bottom: 8px;
+  font-family: 'Outfit', sans-serif;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text-primary);
+  margin-bottom: var(--space-2);
 }
 
 .workflow-card p {
   font-size: 12px;
-  color: var(--text-secondary);
+  color: var(--text-muted);
+  font-family: 'JetBrains Mono', monospace;
 }
 
-/* Canvas */
+/* ---------- Canvas Container ---------- */
 .canvas-container {
   flex: 1;
   position: relative;
+  background: var(--bg-base);
+  overflow: hidden;
 }
 
-.react-flow {
-  background: var(--bg-primary);
+/* ---------- Toolbar (Top Left) ---------- */
+.toolbar {
+  position: absolute;
+  top: var(--space-4);
+  left: var(--space-4);
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2);
+  background: var(--bg-glass);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-lg);
+  z-index: 10;
 }
 
-/* Side Panel */
+/* ---------- Custom Toolbar (Bottom Left) ---------- */
+.custom-toolbar {
+  position: absolute;
+  bottom: var(--space-6);
+  left: var(--space-6);
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: var(--space-2);
+  background: var(--bg-glass);
+  backdrop-filter: blur(24px);
+  -webkit-backdrop-filter: blur(24px);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-lg);
+  z-index: 10;
+}
+
+.toolbar-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  background: transparent;
+  border: none;
+  border-radius: var(--radius-md);
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition: all 0.2s var(--ease-out);
+}
+
+.toolbar-btn:hover {
+  background: var(--bg-elevated);
+  color: var(--text-primary);
+}
+
+.toolbar-btn:active {
+  transform: scale(0.92);
+}
+
+.toolbar-btn.active {
+  background: var(--accent-amber);
+  color: var(--bg-base);
+}
+
+.toolbar-btn svg {
+  width: 18px;
+  height: 18px;
+  stroke-width: 1.75;
+}
+
+.toolbar-divider {
+  width: 1px;
+  height: 24px;
+  background: var(--border-default);
+  margin: 0 var(--space-2);
+}
+
+.theme-toggle:hover {
+  background: var(--accent-amber-glow);
+  color: var(--accent-amber);
+}
+
+/* ---------- Side Panel ---------- */
 .side-panel {
-  width: 320px;
-  background: var(--bg-secondary);
-  border-left: 1px solid var(--border);
+  width: 340px;
+  background: var(--bg-glass);
+  backdrop-filter: blur(24px);
+  -webkit-backdrop-filter: blur(24px);
+  border-left: 1px solid var(--border-subtle);
   display: flex;
   flex-direction: column;
   overflow: hidden;
 }
 
 .side-panel-header {
-  padding: 16px;
-  border-bottom: 1px solid var(--border);
+  padding: var(--space-4) var(--space-5);
+  border-bottom: 1px solid var(--border-subtle);
   display: flex;
   align-items: center;
   justify-content: space-between;
+  background: var(--bg-surface);
 }
 
 .side-panel-header h3 {
-  font-size: 14px;
+  font-family: 'Outfit', sans-serif;
+  font-size: 13px;
   font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--text-muted);
 }
 
 .side-panel-content {
   flex: 1;
-  padding: 16px;
+  padding: var(--space-5);
   overflow-y: auto;
 }
 
 .side-panel-empty {
   display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
   height: 100%;
-  color: var(--text-secondary);
+  color: var(--text-muted);
   font-size: 14px;
+  gap: var(--space-3);
 }
 
-/* Form */
+.side-panel-empty svg {
+  width: 48px;
+  height: 48px;
+  opacity: 0.4;
+}
+
+/* ---------- Form Elements ---------- */
 .form-group {
-  margin-bottom: 16px;
+  margin-bottom: var(--space-5);
 }
 
 .form-group label {
   display: block;
-  font-size: 12px;
-  font-weight: 500;
-  color: var(--text-secondary);
-  margin-bottom: 6px;
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-muted);
+  margin-bottom: var(--space-2);
 }
 
 .form-group input,
 .form-group textarea,
 .form-group select {
   width: 100%;
-  padding: 8px 12px;
-  background: var(--bg-primary);
-  border: 1px solid var(--border);
-  border-radius: 6px;
+  padding: var(--space-3) var(--space-4);
+  background: var(--bg-base);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-md);
   color: var(--text-primary);
+  font-family: 'DM Sans', sans-serif;
   font-size: 14px;
+  transition: all 0.2s;
+}
+
+.form-group input:hover,
+.form-group textarea:hover,
+.form-group select:hover {
+  border-color: var(--border-strong);
 }
 
 .form-group input:focus,
 .form-group textarea:focus,
 .form-group select:focus {
   outline: none;
-  border-color: var(--accent);
+  border-color: var(--accent-amber);
+  box-shadow: 0 0 0 3px var(--accent-amber-glow);
 }
 
 .form-group textarea {
-  min-height: 80px;
+  min-height: 100px;
   resize: vertical;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 13px;
+  line-height: 1.6;
 }
 
-/* Toolbar */
-.toolbar {
-  position: absolute;
-  top: 12px;
-  left: 12px;
-  display: flex;
-  gap: 8px;
-  z-index: 10;
-}
-
-/* Loading / Error */
+/* ---------- Loading & Error States ---------- */
 .loading-overlay {
   position: fixed;
   inset: 0;
-  background: rgba(0, 0, 0, 0.5);
+  background: rgba(12, 14, 20, 0.7);
+  backdrop-filter: blur(8px);
   display: flex;
   align-items: center;
   justify-content: center;
-  z-index: 100;
+  z-index: 1000;
 }
 
 .loading-spinner {
   width: 40px;
   height: 40px;
-  border: 3px solid var(--border);
-  border-top-color: var(--accent);
+  border: 3px solid var(--border-default);
+  border-top-color: var(--accent-amber);
   border-radius: 50%;
-  animation: spin 1s linear infinite;
+  animation: spin 0.8s linear infinite;
 }
 
 @keyframes spin {
@@ -270,16 +580,317 @@ body {
 }
 
 .error-banner {
-  padding: 12px 24px;
-  background: #dc2626;
-  color: white;
+  padding: var(--space-4) var(--space-5);
+  background: rgba(239, 68, 68, 0.1);
+  backdrop-filter: blur(10px);
+  border: 1px solid rgba(239, 68, 68, 0.2);
+  border-radius: var(--radius-md);
+  color: #fca5a5;
   font-size: 14px;
 }
 
-/* Dirty indicator */
+/* ---------- Dirty Indicator ---------- */
 .dirty-indicator {
   width: 8px;
   height: 8px;
-  background: var(--accent);
+  background: var(--accent-amber);
   border-radius: 50%;
+  box-shadow: 0 0 12px var(--accent-amber);
+  animation: pulse 2s ease-in-out infinite;
 }
+
+@keyframes pulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.5; transform: scale(0.85); }
+}
+
+/* ---------- React Flow Overrides ---------- */
+.react-flow {
+  background: transparent !important;
+}
+
+.react-flow__background {
+  background: var(--bg-base) !important;
+}
+
+.react-flow__background pattern circle {
+  fill: var(--border-default) !important;
+}
+
+/* Edge Styles */
+.react-flow__edge-path {
+  stroke: var(--border-strong);
+  stroke-width: 2;
+  transition: stroke 0.2s, stroke-width 0.2s;
+}
+
+.react-flow__edge:hover .react-flow__edge-path {
+  stroke: var(--accent-amber);
+  stroke-width: 2.5;
+}
+
+.react-flow__edge.selected .react-flow__edge-path {
+  stroke: var(--accent-amber);
+  stroke-width: 2.5;
+  filter: drop-shadow(0 0 6px var(--accent-amber-glow));
+}
+
+/* Smooth edge animation */
+.react-flow__edge-path {
+  stroke-dasharray: 5 3;
+  animation: edge-flow 0.8s linear infinite;
+}
+
+@keyframes edge-flow {
+  to { stroke-dashoffset: -8; }
+}
+
+/* Controls */
+.react-flow__controls {
+  background: var(--bg-glass) !important;
+  backdrop-filter: blur(20px) !important;
+  border: 1px solid var(--border-default) !important;
+  border-radius: var(--radius-lg) !important;
+  overflow: hidden;
+  box-shadow: var(--shadow-lg) !important;
+}
+
+.react-flow__controls-button {
+  background: transparent !important;
+  border-bottom: 1px solid var(--border-subtle) !important;
+  color: var(--text-secondary) !important;
+  transition: all 0.2s;
+  padding: var(--space-2) !important;
+}
+
+.react-flow__controls-button:hover {
+  background: var(--bg-elevated) !important;
+  color: var(--text-primary) !important;
+}
+
+.react-flow__controls-button:last-child {
+  border-bottom: none !important;
+}
+
+.react-flow__controls-button svg {
+  fill: currentColor !important;
+  stroke: currentColor !important;
+  width: 14px !important;
+  height: 14px !important;
+}
+
+/* MiniMap */
+.react-flow__minimap {
+  background: var(--bg-glass) !important;
+  backdrop-filter: blur(20px) !important;
+  border: 1px solid var(--border-default) !important;
+  border-radius: var(--radius-lg) !important;
+  overflow: hidden;
+  box-shadow: var(--shadow-lg) !important;
+}
+
+.react-flow__minimap-mask {
+  fill: var(--accent-amber-glow) !important;
+}
+
+/* Selection */
+.react-flow__selection {
+  background: var(--accent-amber-glow) !important;
+  border: 1px solid var(--accent-amber) !important;
+  border-radius: var(--radius-md);
+}
+
+/* Node Styles */
+.react-flow__node {
+  cursor: pointer;
+}
+
+/* ---------- Scrollbar ---------- */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--border-default);
+  border-radius: 3px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--border-strong);
+}
+
+/* ---------- Animations ---------- */
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes slideUp {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes scaleIn {
+  from { opacity: 0; transform: scale(0.95); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+.workflow-card {
+  animation: slideUp 0.3s var(--ease-out) backwards;
+}
+
+.workflow-card:nth-child(1) { animation-delay: 0.05s; }
+.workflow-card:nth-child(2) { animation-delay: 0.1s; }
+.workflow-card:nth-child(3) { animation-delay: 0.15s; }
+.workflow-card:nth-child(4) { animation-delay: 0.2s; }
+.workflow-card:nth-child(5) { animation-delay: 0.25s; }
+.workflow-card:nth-child(6) { animation-delay: 0.3s; }
+
+/* ============================================
+   Flow Node Styles (Modern UI)
+   ============================================ */
+
+.flow-node {
+  padding: 14px 18px;
+  border-radius: 12px;
+  background: var(--bg-surface);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid var(--border-default);
+  box-shadow: var(--shadow-sm);
+  min-width: 140px;
+  text-align: left;
+  transition: all 0.25s var(--ease-out);
+  position: relative;
+  overflow: hidden;
+}
+
+.flow-node::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  bottom: 0;
+  width: 4px;
+}
+
+.flow-node:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-md);
+  border-color: var(--border-strong);
+}
+
+.flow-node.selected {
+  transform: translateY(-2px) scale(1.02);
+}
+
+/* Node Labels */
+.flow-node-label {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  margin-bottom: 6px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.flow-node-title {
+  font-family: 'Outfit', sans-serif;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.flow-node-badge {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+  opacity: 0.8;
+  margin-top: 8px;
+  padding: 3px 8px;
+  background: var(--bg-elevated);
+  border-radius: var(--radius-sm);
+  display: inline-block;
+  max-width: 130px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text-muted);
+}
+
+/* Handle Styles */
+.flow-handle {
+  width: 12px !important;
+  height: 12px !important;
+  border: 2px solid var(--bg-surface) !important;
+  background: var(--border-strong) !important;
+  transition: all 0.2s var(--ease-out);
+}
+
+.flow-handle:hover {
+  transform: scale(1.3);
+  background: var(--bg-base) !important;
+}
+
+.flow-handle-target {
+  left: -6px !important;
+}
+
+.flow-handle-source {
+  right: -6px !important;
+}
+
+/* ---- Start Node ---- */
+.flow-node-start { border-top-color: rgba(34, 197, 94, 0.2); }
+.flow-node-start::before { background: var(--node-start); }
+.flow-node-start .flow-node-label { color: var(--node-start); }
+.flow-node-start.selected { border-color: var(--node-start); box-shadow: 0 0 0 1px var(--node-start), var(--shadow-md); }
+.flow-node-start .flow-handle { background: var(--node-start) !important; }
+
+/* ---- End Node ---- */
+.flow-node-end { border-top-color: rgba(239, 68, 68, 0.2); }
+.flow-node-end::before { background: var(--node-end); }
+.flow-node-end .flow-node-label { color: var(--node-end); }
+.flow-node-end.selected { border-color: var(--node-end); box-shadow: 0 0 0 1px var(--node-end), var(--shadow-md); }
+.flow-node-end .flow-handle { background: var(--node-end) !important; }
+
+/* ---- LLM Node ---- */
+.flow-node-llm { border-top-color: rgba(168, 85, 247, 0.2); }
+.flow-node-llm::before { background: var(--node-llm); }
+.flow-node-llm .flow-node-label { color: var(--node-llm); }
+.flow-node-llm.selected { border-color: var(--node-llm); box-shadow: 0 0 0 1px var(--node-llm), var(--shadow-md); }
+.flow-node-llm .flow-handle { background: var(--node-llm) !important; }
+
+/* ---- Judge Node ---- */
+.flow-node-judge { border-top-color: rgba(245, 158, 11, 0.2); }
+.flow-node-judge::before { background: var(--node-judge); }
+.flow-node-judge .flow-node-label { color: var(--node-judge); }
+.flow-node-judge.selected { border-color: var(--node-judge); box-shadow: 0 0 0 1px var(--node-judge), var(--shadow-md); }
+.flow-node-judge .flow-handle { background: var(--node-judge) !important; }
+
+/* ---- Script Node ---- */
+.flow-node-script { border-top-color: rgba(59, 130, 246, 0.2); }
+.flow-node-script::before { background: var(--node-script); }
+.flow-node-script .flow-node-label { color: var(--node-script); }
+.flow-node-script.selected { border-color: var(--node-script); box-shadow: 0 0 0 1px var(--node-script), var(--shadow-md); }
+.flow-node-script .flow-handle { background: var(--node-script) !important; }
+
+/* ---- Variable Node ---- */
+.flow-node-variable { border-top-color: rgba(6, 182, 212, 0.2); }
+.flow-node-variable::before { background: var(--node-variable); }
+.flow-node-variable .flow-node-label { color: var(--node-variable); }
+.flow-node-variable.selected { border-color: var(--node-variable); box-shadow: 0 0 0 1px var(--node-variable), var(--shadow-md); }
+.flow-node-variable .flow-handle { background: var(--node-variable) !important; }
+
+/* ---- Unknown Node ---- */
+.flow-node-unknown { border-top-color: rgba(107, 114, 128, 0.2); border-style: dashed; }
+.flow-node-unknown::before { background: #6b7280; }
+.flow-node-unknown .flow-node-label { color: #6b7280; }
+.flow-node-unknown.selected { border-color: #6b7280; box-shadow: 0 0 0 1px #6b7280, var(--shadow-md); }
+.flow-node-unknown .flow-handle { background: #6b7280 !important; }
