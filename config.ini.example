@@ -30,3 +30,19 @@ level = INFO
 max_mb = 200
 # 日志备份文件数量
 backup_count = 5
+
+[database]
+# 工作流存储模式: file | postgres | hybrid
+workflow_store = file
+# PostgreSQL 连接配置
+host = localhost
+port = 5432
+name = dsl2py
+user = postgres
+password =
+# disable / require / verify-ca / verify-full
+sslmode = disable
+# 连接池配置
+pool_size = 5
+max_overflow = 10
+pool_pre_ping = true

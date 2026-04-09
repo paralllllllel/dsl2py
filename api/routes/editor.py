@@ -4,11 +4,13 @@
 """
 
 import logging
-import os
 from pathlib import Path
 from typing import Dict, Any, List, Optional
 from fastapi import APIRouter, HTTPException, Query
 from pydantic import BaseModel
+
+from db.config import db_config
+from db.repositories import get_repository
 
 logger = logging.getLogger(__name__)
 
@@ -19,6 +21,17 @@ ALLOWED_DIRECTORIES = ["examples", "llm_dsl"]
 
 # 项目根目录
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
+
+
+def _extract_workflow_key(path_or_key: str) -> str:
+    """Extract a safe workflow key from path or plain key."""
+    key = Path(path_or_key).stem if Path(path_or_key).suffix in {".yml", ".yaml"} else Path(path_or_key).name
+    key = key.strip()
+    if not key:
+        raise HTTPException(status_code=400, detail="Invalid workflow path or key")
+    if "/" in key or "\\" in key or ".." in key:
+        raise HTTPException(status_code=400, detail="Invalid workflow key")
+    return key
 
 
 def _validate_path(file_path: str) -> Path:
@@ -53,29 +66,6 @@ def _validate_path(file_path: str) -> Path:
         )
 
     return resolved
-
-
-def _list_workflow_files() -> List[Dict[str, str]]:
-    """列出所有可编辑的工作流文件"""
-    workflows = []
-
-    for directory in ALLOWED_DIRECTORIES:
-        dir_path = PROJECT_ROOT / directory
-        if not dir_path.exists():
-            continue
-
-        for file_path in list(dir_path.glob("*.yml")) + list(dir_path.glob("*.yaml")):
-            workflows.append({
-                "name": file_path.stem,
-                "path": str(file_path.relative_to(PROJECT_ROOT)),
-                "directory": directory,
-                "modified": os.path.getmtime(file_path)
-            })
-
-    # 按修改时间排序，最新的在前
-    workflows.sort(key=lambda x: x["modified"], reverse=True)
-
-    return workflows
 
 
 class WorkflowListResponse(BaseModel):
@@ -120,32 +110,53 @@ def _validate_dsl(dsl: Dict[str, Any]) -> None:
 
 @router.get("/workflows", response_model=WorkflowListResponse)
 async def list_workflows():
-    """列出所有可编辑的工作流文件
+    """列出所有可编辑的工作流
 
     Returns:
-        工作流文件列表
+        工作流列表
     """
     logger.info("Listing workflows for editor")
-    workflows = _list_workflow_files()
+    repo = get_repository()
+    workflows = repo.list_workflows()
 
-    # 不暴露 modified 字段给前端
     return WorkflowListResponse(
-        workflows=[{"name": w["name"], "path": w["path"], "directory": w["directory"]} for w in workflows]
+        workflows=[{
+            "name": w.name,
+            "path": w.path or w.workflow_key,
+            "directory": w.directory or ""
+        } for w in workflows]
     )
 
 
 @router.get("/workflow", response_model=WorkflowReadResponse)
-async def read_workflow(path: str = Query(..., description="工作流文件路径")):
+async def read_workflow(path: str = Query(..., description="工作流文件路径或key")):
     """读取工作流 DSL 和布局信息
 
     Args:
-        path: 工作流文件相对路径
+        path: 工作流文件相对路径或 workflow_key
 
     Returns:
         工作流 DSL 和布局信息
     """
     logger.info(f"Reading workflow for editor: {path}")
 
+    # Try to use repository first
+    repo = get_repository()
+
+    # Extract workflow_key from path (e.g., "examples/myflow.yml" -> "myflow")
+    workflow_key = _extract_workflow_key(path)
+
+    workflow = repo.get_workflow(workflow_key)
+
+    if workflow:
+        return WorkflowReadResponse(
+            path=path,
+            name=workflow.name,
+            dsl=workflow.dsl,
+            layout=workflow.layout
+        )
+
+    # Fallback: try file-based access
     try:
         file_path = _validate_path(path)
     except HTTPException:
@@ -196,14 +207,6 @@ async def save_workflow(request: WorkflowSaveRequest):
     """
     logger.info(f"Saving workflow: {request.path}")
 
-    try:
-        file_path = _validate_path(request.path)
-    except HTTPException:
-        raise
-    except Exception as e:
-        logger.error(f"Failed to validate path: {e}")
-        raise HTTPException(status_code=400, detail=str(e))
-
     # 合并布局信息回 DSL
     dsl = request.dsl
 
@@ -219,7 +222,41 @@ async def save_workflow(request: WorkflowSaveRequest):
         logger.error(f"DSL validation failed: {e}")
         raise HTTPException(status_code=400, detail=f"DSL validation failed: {e}")
 
-    # 保存文件
+    # Extract workflow_key from path
+    workflow_key = _extract_workflow_key(request.path)
+
+    # Try repository save first
+    repo = get_repository()
+    try:
+        repo.save_workflow(
+            workflow_key=workflow_key,
+            name=workflow_key,
+            dsl=dsl,
+            layout=request.layout,
+            change_summary="Manual save",
+            change_source="manual"
+        )
+        logger.info(f"Workflow saved via repository: {request.path}")
+        return WorkflowSaveResponse(
+            success=True,
+            path=request.path,
+            message="Workflow saved successfully"
+        )
+    except Exception as e:
+        if db_config.WORKFLOW_STORE in {"postgres", "hybrid"}:
+            logger.error(f"Repository save failed in {db_config.WORKFLOW_STORE} mode: {e}")
+            raise HTTPException(status_code=500, detail="Workflow repository save failed")
+        logger.warning(f"Repository save failed, falling back to file: {e}")
+
+    # Fallback: save to file directly
+    try:
+        file_path = _validate_path(request.path)
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"Failed to validate path: {e}")
+        raise HTTPException(status_code=400, detail=str(e))
+
     import yaml
     try:
         # 确保目录存在
@@ -228,7 +265,7 @@ async def save_workflow(request: WorkflowSaveRequest):
         with open(file_path, 'w', encoding='utf-8') as f:
             yaml.safe_dump(dsl, f, allow_unicode=True, sort_keys=False)
 
-        logger.info(f"Workflow saved successfully: {request.path}")
+        logger.info(f"Workflow saved to file: {request.path}")
         return WorkflowSaveResponse(
             success=True,
             path=request.path,

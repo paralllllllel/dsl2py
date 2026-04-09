@@ -6,6 +6,7 @@
 import json
 import logging
 import os
+from pathlib import Path
 from typing import Dict, Any, List, Optional
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
@@ -379,7 +380,7 @@ async def apply_patch(request: AgentApplyRequest):
 
 @router.post("/commit", response_model=AgentCommitResponse)
 async def commit_workflow(request: AgentCommitRequest):
-    """保存 DSL 到文件
+    """保存 DSL 到文件或数据库
 
     Args:
         request: 包含路径、DSL 和布局的请求
@@ -387,17 +388,12 @@ async def commit_workflow(request: AgentCommitRequest):
     Returns:
         保存结果
     """
-    from api.routes.editor import _validate_path, _validate_dsl
+    from api.routes.editor import _validate_dsl, _extract_workflow_key
 
     logger.info(f"Agent commit request: {request.path}")
 
-    try:
-        file_path = _validate_path(request.path)
-    except HTTPException:
-        raise
-    except Exception as e:
-        logger.error(f"Failed to validate path: {e}")
-        raise HTTPException(status_code=400, detail=str(e))
+    # Extract workflow_key from path
+    workflow_key = _extract_workflow_key(request.path)
 
     # Merge layout back to DSL
     dsl = request.dsl
@@ -413,14 +409,48 @@ async def commit_workflow(request: AgentCommitRequest):
         logger.error(f"DSL validation failed: {e}")
         raise HTTPException(status_code=400, detail=f"DSL validation failed: {e}")
 
-    # Save file
+    # Try repository save first
+    from db.repositories import get_repository
+    repo = get_repository()
+    try:
+        repo.save_workflow(
+            workflow_key=workflow_key,
+            name=workflow_key,
+            dsl=dsl,
+            layout=request.layout,
+            change_summary="Agent commit",
+            change_source="agent"
+        )
+        logger.info(f"Workflow committed via repository: {request.path}")
+        return AgentCommitResponse(
+            success=True,
+            path=request.path,
+            message="Workflow saved successfully"
+        )
+    except Exception as e:
+        from db.config import db_config
+        if db_config.WORKFLOW_STORE in {"postgres", "hybrid"}:
+            logger.error(f"Repository commit failed in {db_config.WORKFLOW_STORE} mode: {e}")
+            raise HTTPException(status_code=500, detail="Workflow repository save failed")
+        logger.warning(f"Repository commit failed, falling back to file: {e}")
+
+    # Fallback: save to file directly
+    from api.routes.editor import _validate_path
+    try:
+        file_path = _validate_path(request.path)
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"Failed to validate path: {e}")
+        raise HTTPException(status_code=400, detail=str(e))
+
     import yaml
     try:
         file_path.parent.mkdir(parents=True, exist_ok=True)
         with open(file_path, 'w', encoding='utf-8') as f:
             yaml.safe_dump(dsl, f, allow_unicode=True, sort_keys=False)
 
-        logger.info(f"Workflow committed: {request.path}")
+        logger.info(f"Workflow committed to file: {request.path}")
         return AgentCommitResponse(
             success=True,
             path=request.path,
