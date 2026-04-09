@@ -767,7 +767,6 @@ body {
   text-align: left;
   transition: all 0.25s var(--ease-out);
   position: relative;
-  overflow: hidden;
 }
 
 .flow-node::before {
@@ -777,6 +776,8 @@ body {
   left: 0;
   bottom: 0;
   width: 4px;
+  border-top-left-radius: 12px;
+  border-bottom-left-radius: 12px;
 }
 
 .flow-node:hover {

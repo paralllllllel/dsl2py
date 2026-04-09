@@ -200,7 +200,7 @@ function WorkflowEditorContent({ theme, onThemeToggle }: { theme: 'dark' | 'ligh
           onViewportChange={(vp: any) => setViewport(vp)}
           fitView
           defaultEdgeOptions={{
-            type: 'smoothstep'
+            type: 'default'
           }}
           className={theme}
         >

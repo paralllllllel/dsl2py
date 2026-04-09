@@ -1,5 +1,6 @@
 import { memo } from 'react';
 import { Handle, Position } from '@xyflow/react';
+import { Play, MoreHorizontal } from 'lucide-react';
 
 interface StartNodeProps {
   data: { label: string };
@@ -8,14 +9,40 @@ interface StartNodeProps {
 
 function StartNode({ data, selected }: StartNodeProps) {
   return (
-    <div className={`flow-node flow-node-start ${selected ? 'selected' : ''}`}>
+    <div 
+      className={`flow-node group ${selected ? 'selected' : ''}`} 
+      style={{ 
+        padding: 0, 
+        width: '240px', 
+        borderColor: selected ? 'var(--node-start)' : 'var(--border-default)',
+        background: 'var(--bg-surface)' 
+      }}
+    >
+      <div 
+        className="flex items-center justify-between border-b border-[var(--border-subtle)]"
+        style={{ padding: '12px 16px' }}
+      >
+        <div className="flex items-center overflow-hidden" style={{ gap: '12px' }}>
+          <div className="flex-shrink-0 flex items-center justify-center w-7 h-7 rounded-lg bg-[#22c55e] text-white shadow-sm shadow-green-500/20">
+            <Play size={14} strokeWidth={3} className="ml-0.5" />
+          </div>
+          <div className="font-semibold text-[14px] text-[var(--text-primary)] tracking-tight truncate">{data.label}</div>
+        </div>
+        <div className="text-[var(--text-muted)] hover:text-[var(--text-primary)] cursor-pointer transition-colors rounded-md hover:bg-[var(--bg-elevated)]" style={{ padding: '4px' }}>
+          <MoreHorizontal size={18} />
+        </div>
+      </div>
+      
+      <div className="flex flex-col" style={{ padding: '12px 16px' }}>
+        <div className="text-[12px] font-medium text-[var(--text-secondary)]">Workflow Initiation</div>
+      </div>
+
       <Handle
         type="source"
         position={Position.Right}
-        className="flow-handle flow-handle-source"
+        className="!w-3.5 !h-3.5 !border-[2.5px] !border-[#22c55e] !bg-[var(--bg-base)] hover:!scale-125 transition-transform"
+        style={{ top: '50%', right: '-7px' }}
       />
-      <div className="flow-node-label">START</div>
-      <div className="flow-node-title">{data.label}</div>
     </div>
   );
 }
