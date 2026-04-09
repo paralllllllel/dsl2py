@@ -38,8 +38,11 @@ function JudgeNode({ data, selected }: JudgeNodeProps) {
         style={{ padding: '12px 16px' }}
       >
         <div className="flex items-center overflow-hidden" style={{ gap: '12px' }}>
-          <div className="flex-shrink-0 flex items-center justify-center w-7 h-7 rounded-lg bg-[#f59e0b] text-white shadow-sm shadow-amber-500/20">
-            <GitBranch size={16} strokeWidth={2.5} />
+          <div
+            className="flex-shrink-0 rounded-lg shadow-inner transition-transform duration-300 group-hover:scale-110 flex items-center justify-center text-white"
+            style={{ padding: '8px', width: '34px', height: '34px', backgroundColor: '#f59e0b' }}
+          >
+            <GitBranch size={18} strokeWidth={3} />
           </div>
           <div className="font-semibold text-[14px] text-[var(--text-primary)] tracking-tight truncate">{data.label}</div>
         </div>

@@ -13,7 +13,7 @@ import '@xyflow/react/dist/style.css';
 import { nodeTypes } from './components/nodes';
 import PropertyPanel from './components/PropertyPanel';
 import CustomToolbar from './components/CustomToolbar';
-import Sidebar from './components/Sidebar';
+import Sidebar, { nodePalette } from './components/Sidebar';
 import { useEditorStore } from './hooks/useEditorStore';
 import { useEditorApi } from './hooks/useApi';
 import { dslToRf, rfToDsl } from './utils/adapter';
@@ -285,6 +285,41 @@ function WorkflowEditorContent({ theme, onThemeToggle }: { theme: 'dark' | 'ligh
         >
           <Background color={theme === 'dark' ? 'rgba(255,255,255,0.04)' : 'rgba(0,0,0,0.04)'} gap={24} size={2} variant="dots" />
           <CustomToolbar theme={theme} onThemeToggle={onThemeToggle} />
+          <MiniMap 
+            position="bottom-left"
+            maskColor={theme === 'dark' ? 'rgba(15, 23, 42, 0.8)' : 'rgba(241, 245, 249, 0.8)'}
+            style={{ 
+              backgroundColor: theme === 'dark' ? '#0f172a' : '#f8fafc',
+              borderRadius: '12px', 
+              border: `1px solid ${theme === 'dark' ? '#334155' : '#e2e8f0'}`,
+              overflow: 'hidden',
+              left: 24,
+              bottom: 96,
+              boxShadow: 'var(--shadow-lg)',
+              width: 320,
+              height: 200
+            }}
+            nodeComponent={({ id, x, y, width, height, selected }) => {
+              const node = store.nodes.find((n: any) => n.id === id);
+              const palette = nodePalette.find(p => p.type === node?.type);
+              if (!palette) return <g />;
+              
+              return (
+                <foreignObject x={x} y={y} width={width} height={height} xmlns="http://www.w3.org/1999/xhtml">
+                  <div 
+                    className="w-full h-full flex items-center justify-center rounded-2xl shadow-inner transition-transform text-white"
+                    style={{
+                      backgroundColor: palette.color,
+                      borderWidth: selected ? '8px' : '4px',
+                      borderColor: selected ? '#ffffff' : 'rgba(255, 255, 255, 0.4)',
+                    }}
+                  >
+                    <palette.icon style={{ width: '45%', height: '45%' }} strokeWidth={3} />
+                  </div>
+                </foreignObject>
+              );
+            }}
+          />
         </ReactFlow>
       </div>
 

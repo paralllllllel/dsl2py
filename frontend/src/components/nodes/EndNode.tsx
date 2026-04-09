@@ -1,6 +1,6 @@
 import { memo } from 'react';
 import { Handle, Position } from '@xyflow/react';
-import { Flag, MoreHorizontal } from 'lucide-react';
+import { Square, MoreHorizontal } from 'lucide-react';
 
 interface EndNodeProps {
   data: { label: string };
@@ -21,7 +21,7 @@ function EndNode({ data, selected }: EndNodeProps) {
       <Handle
         type="target"
         position={Position.Left}
-        className="!w-3.5 !h-3.5 !border-[2.5px] !border-[#ef4444] !bg-[var(--bg-base)] hover:!scale-125 transition-transform"
+        className="!w-3.5 !h-3.5 !border-[2.5px] !border-[#f43f5e] !bg-[var(--bg-base)] hover:!scale-125 transition-transform"
         style={{ top: '28px', left: '-7px' }}
       />
 
@@ -30,8 +30,11 @@ function EndNode({ data, selected }: EndNodeProps) {
         style={{ padding: '12px 16px' }}
       >
         <div className="flex items-center overflow-hidden" style={{ gap: '12px' }}>
-          <div className="flex-shrink-0 flex items-center justify-center w-7 h-7 rounded-lg bg-[#ef4444] text-white shadow-sm shadow-red-500/20">
-            <Flag size={14} strokeWidth={2.5} />
+          <div
+            className="flex-shrink-0 rounded-lg shadow-inner transition-transform duration-300 group-hover:scale-110 flex items-center justify-center text-white"
+            style={{ padding: '8px', width: '34px', height: '34px', backgroundColor: '#f43f5e' }}
+          >
+            <Square size={18} strokeWidth={3} />
           </div>
           <div className="font-semibold text-[14px] text-[var(--text-primary)] tracking-tight truncate">{data.label}</div>
         </div>

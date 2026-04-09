@@ -32,8 +32,8 @@
   --shadow-glow-amber: 0 0 24px var(--accent-amber-glow);
 
   /* Node Colors */
-  --node-start: #22c55e;
-  --node-end: #ef4444;
+  --node-start: #10b981;
+  --node-end: #f43f5e;
   --node-llm: #a855f7;
   --node-judge: #f59e0b;
   --node-script: #3b82f6;
@@ -849,14 +849,14 @@ body {
 }
 
 /* ---- Start Node ---- */
-.flow-node-start { border-top-color: rgba(34, 197, 94, 0.2); }
+.flow-node-start { border-top-color: rgba(16, 185, 129, 0.2); }
 .flow-node-start::before { background: var(--node-start); }
 .flow-node-start .flow-node-label { color: var(--node-start); }
 .flow-node-start.selected { border-color: var(--node-start); box-shadow: 0 0 0 1px var(--node-start), var(--shadow-md); }
 .flow-node-start .flow-handle { background: var(--node-start) !important; }
 
 /* ---- End Node ---- */
-.flow-node-end { border-top-color: rgba(239, 68, 68, 0.2); }
+.flow-node-end { border-top-color: rgba(244, 63, 94, 0.2); }
 .flow-node-end::before { background: var(--node-end); }
 .flow-node-end .flow-node-label { color: var(--node-end); }
 .flow-node-end.selected { border-color: var(--node-end); box-shadow: 0 0 0 1px var(--node-end), var(--shadow-md); }

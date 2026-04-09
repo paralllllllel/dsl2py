@@ -23,8 +23,11 @@ function StartNode({ data, selected }: StartNodeProps) {
         style={{ padding: '12px 16px' }}
       >
         <div className="flex items-center overflow-hidden" style={{ gap: '12px' }}>
-          <div className="flex-shrink-0 flex items-center justify-center w-7 h-7 rounded-lg bg-[#22c55e] text-white shadow-sm shadow-green-500/20">
-            <Play size={14} strokeWidth={3} className="ml-0.5" />
+          <div
+            className="flex-shrink-0 rounded-lg shadow-inner transition-transform duration-300 group-hover:scale-110 flex items-center justify-center text-white"
+            style={{ padding: '8px', width: '34px', height: '34px', backgroundColor: '#10b981' }}
+          >
+            <Play size={18} strokeWidth={3} className="ml-0.5" />
           </div>
           <div className="font-semibold text-[14px] text-[var(--text-primary)] tracking-tight truncate">{data.label}</div>
         </div>
@@ -40,7 +43,7 @@ function StartNode({ data, selected }: StartNodeProps) {
       <Handle
         type="source"
         position={Position.Right}
-        className="!w-3.5 !h-3.5 !border-[2.5px] !border-[#22c55e] !bg-[var(--bg-base)] hover:!scale-125 transition-transform"
+        className="!w-3.5 !h-3.5 !border-[2.5px] !border-[#10b981] !bg-[var(--bg-base)] hover:!scale-125 transition-transform"
         style={{ top: '50%', right: '-7px' }}
       />
     </div>
