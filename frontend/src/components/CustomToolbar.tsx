@@ -1,5 +1,7 @@
 import { memo } from 'react';
 import { useReactFlow } from '@xyflow/react';
+import { useEditorStore } from '../hooks/useEditorStore';
+import { Wand2 } from 'lucide-react';
 
 interface CustomToolbarProps {
   theme: 'dark' | 'light';
@@ -8,9 +10,21 @@ interface CustomToolbarProps {
 
 function CustomToolbar({ theme, onThemeToggle }: CustomToolbarProps) {
   const { zoomIn, zoomOut, fitView } = useReactFlow();
+  const autoLayout = useEditorStore(state => state.autoLayout);
 
   return (
     <div className="custom-toolbar">
+      <button
+        className="toolbar-btn text-[var(--accent-amber)]"
+        onClick={() => {
+          autoLayout();
+          setTimeout(() => fitView({ duration: 600, padding: 0.2 }), 50); // wait for state update to finish
+        }}
+        title="自动排版 (一键重组布局)"
+      >
+        <Wand2 size={16} strokeWidth={2.5} />
+      </button>
+      <div className="toolbar-divider" />
       <button
         className="toolbar-btn"
         onClick={() => zoomIn()}

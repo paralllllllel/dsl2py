@@ -41,24 +41,66 @@ function WorkflowList() {
   }
 
   return (
-    <div className="flex-1 p-10 bg-[var(--bg-base)] overflow-y-auto">
-      <div className="max-w-6xl mx-auto">
-        <h2 className="text-3xl font-bold text-[var(--text-primary)] mb-2 mt-4 tracking-tight">工作流列表</h2>
-        <p className="text-[var(--text-secondary)] mb-8 font-medium">选择一个工作流进行编辑与执行</p>
-        {error && <div className="mb-6 p-4 rounded-lg bg-red-500/10 border border-red-500/20 text-red-400 backdrop-blur">{error}</div>}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+    <div 
+      className="flex-1 bg-[var(--bg-base)] overflow-y-auto"
+      style={{ padding: '40px 60px' }}
+    >
+      <div style={{ width: '100%', margin: '0 auto' }}>
+        <h2 className="text-3xl font-bold text-[var(--text-primary)] tracking-tight" style={{ marginBottom: '12px' }}>工作流列表</h2>
+        <p className="text-[var(--text-secondary)] font-medium" style={{ marginBottom: '40px' }}>选择一个工作流进行编辑与执行</p>
+        {error && <div className="mb-6 p-4 rounded-lg bg-red-500/10 border border-red-500/20 text-red-400 backdrop-blur" style={{ marginBottom: '32px' }}>{error}</div>}
+        
+        <div 
+          style={{ 
+            display: 'grid', 
+            gridTemplateColumns: 'repeat(5, 1fr)', 
+            gap: '24px' 
+          }}
+        >
           {workflows.map((wf) => (
             <div
               key={wf.path}
-              className="group relative p-6 bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-2xl cursor-pointer hover:border-[var(--accent-amber)] hover:shadow-lg transition-all duration-300 transform hover:-translate-y-1"
+              className="group relative cursor-pointer transition-all duration-300 transform hover:-translate-y-1"
+              style={{
+                background: 'var(--bg-base)',
+                borderRadius: '8px',
+                border: '1px solid var(--border-default)',
+                boxShadow: 'var(--shadow-sm)',
+                padding: '16px',
+                display: 'flex',
+                flexDirection: 'column',
+                gap: '12px'
+              }}
+              onMouseEnter={(e) => {
+                e.currentTarget.style.borderColor = '#f59e0b';
+                e.currentTarget.style.boxShadow = '0 4px 12px rgba(245, 158, 11, 0.15)';
+              }}
+              onMouseLeave={(e) => {
+                e.currentTarget.style.borderColor = 'var(--border-default)';
+                e.currentTarget.style.boxShadow = 'var(--shadow-sm)';
+              }}
               onClick={() => handleSelectWorkflow(wf.path, wf.name)}
             >
-              <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-amber-500 to-teal-500 opacity-0 group-hover:opacity-100 transition-opacity rounded-t-2xl" />
-              <div className="w-12 h-12 bg-[var(--bg-elevated)] rounded-xl flex items-center justify-center mb-4 text-[var(--accent-amber)] group-hover:scale-110 transition-transform shadow-inner">
-                <Workflow size={22} className="opacity-90" />
+              <div 
+                style={{ 
+                  display: 'flex', 
+                  alignItems: 'center', 
+                  gap: '10px',
+                  padding: '10px 12px',
+                  background: 'var(--bg-elevated)',
+                  borderRadius: '6px',
+                  border: '1px solid var(--border-subtle)'
+                }}
+              >
+                <Workflow size={18} color="#f59e0b" />
+                <h3 className="text-[15px] font-bold text-[var(--text-primary)] truncate">{wf.name}</h3>
               </div>
-              <h3 className="text-lg font-bold text-[var(--text-primary)] mb-1">{wf.name}</h3>
-              <p className="text-sm text-[var(--text-muted)] font-mono tracking-tight">{wf.directory}/{wf.path.split('/').pop()}</p>
+              
+              <div style={{ padding: '0 4px' }}>
+                <p className="text-[13px] text-[var(--text-muted)] font-mono tracking-tight truncate" title={`${wf.directory}/${wf.path.split('/').pop()}`}>
+                  {wf.directory}/{wf.path.split('/').pop()}
+                </p>
+              </div>
             </div>
           ))}
         </div>
@@ -169,13 +211,15 @@ function WorkflowEditorContent({ theme, onThemeToggle }: { theme: 'dark' | 'ligh
       <div className="flex-1 relative bg-[var(--bg-base)]" ref={reactFlowWrapper}>
         <div className="absolute top-4 left-4 z-10 flex items-center gap-3">
           <button 
-            className="flex items-center gap-2 px-3 py-1.5 bg-[var(--bg-elevated)] hover:bg-[var(--bg-surface)] text-[var(--text-primary)] rounded-lg text-sm font-medium transition-all shadow-md mt-1 border border-[var(--border-default)]"
+            className="flex items-center bg-[var(--bg-elevated)] hover:bg-[var(--bg-surface)] text-[var(--text-primary)] rounded-lg text-sm font-medium transition-all shadow-md mt-1 border border-[var(--border-default)]"
+            style={{ padding: '6px 12px', gap: '8px' }}
             onClick={handleClose}
           >
             <ArrowLeft size={16} /> 返回
           </button>
           <button 
-            className={`flex items-center gap-2 px-4 py-1.5 rounded-lg text-sm font-semibold transition-all shadow-md mt-1 ${store.isDirty ? 'bg-[var(--accent-amber)] text-white shadow-[var(--accent-amber-glow)] hover:brightness-110' : 'bg-[var(--bg-elevated)] text-[var(--text-muted)] cursor-not-allowed border border-[var(--border-default)]'}`}
+            className={`flex items-center rounded-lg text-sm font-semibold transition-all shadow-md mt-1 ${store.isDirty ? 'bg-[#f59e0b] text-white shadow-[#f59e0b/50] hover:brightness-110' : 'bg-[var(--bg-elevated)] text-[var(--text-muted)] cursor-not-allowed border border-[var(--border-default)]'}`}
+            style={{ padding: '6px 16px', gap: '8px' }}
             onClick={handleSave}
             disabled={!store.isDirty}
           >
@@ -255,23 +299,33 @@ function WorkflowEditorContent({ theme, onThemeToggle }: { theme: 'dark' | 'ligh
 
 export default function App() {
   const { mode, loading, error } = useEditorStore();
-  const [theme, setTheme] = useState<'dark' | 'light'>('dark');
+  const [theme, setTheme] = useState<'dark' | 'light'>('light');
 
   const handleThemeToggle = useCallback(() => setTheme(p => p === 'dark' ? 'light' : 'dark'), []);
 
   return (
     <div className={`app h-screen w-screen flex flex-col font-sans overflow-hidden transition-colors duration-300 ${theme}`}>
-      <header className="h-[60px] border-b border-[var(--border-subtle)] bg-[var(--bg-glass)] backdrop-blur-md px-6 flex items-center justify-between shadow-sm z-50">
-        <div className="flex items-center gap-3">
-          <div className="w-8 h-8 rounded-lg bg-[linear-gradient(135deg,var(--accent-amber),var(--accent-teal))] flex items-center justify-center shadow-lg shadow-amber-500/20">
-            <span className="text-slate-950 font-bold text-sm tracking-tighter">D2</span>
+      <header 
+        className="h-[60px] border-b border-[var(--border-subtle)] bg-[var(--bg-glass)] backdrop-blur-md flex items-center justify-between shadow-sm z-50"
+        style={{ padding: '0 24px' }}
+      >
+        <div className="flex items-center" style={{ gap: '12px' }}>
+          <div 
+            className="flex items-center justify-center shadow-md shadow-amber-500/30"
+            style={{ 
+              background: '#f59e0b',
+              width: '32px', height: '32px', borderRadius: '8px' 
+            }}
+          >
+            <Workflow size={18} color="white" strokeWidth={2.5} style={{ filter: 'drop-shadow(0 1px 2px rgba(0,0,0,0.2))' }} />
           </div>
           <h1 className="text-[17px] font-bold tracking-tight text-[var(--text-primary)]">DSL2Py Studio</h1>
         </div>
-        <div className="flex items-center gap-4">
+        <div className="flex items-center" style={{ gap: '16px' }}>
           {error && <span className="text-red-400 text-sm font-medium">{error}</span>}
           <button 
-            className="p-2 rounded-lg bg-[var(--bg-elevated)] hover:bg-[var(--bg-surface)] text-[var(--text-primary)] transition-colors border border-[var(--border-default)]"
+            className="rounded-lg bg-[var(--bg-elevated)] hover:bg-[var(--bg-surface)] text-[var(--text-primary)] transition-colors border border-[var(--border-default)] flex items-center justify-center"
+            style={{ padding: '8px', width: '36px', height: '36px' }}
             onClick={handleThemeToggle}
           >
             {theme === 'dark' ? <Sun size={18} /> : <Moon size={18} />}

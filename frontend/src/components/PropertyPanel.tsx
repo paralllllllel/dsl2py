@@ -41,16 +41,7 @@ function PropertyPanel({ selectedNode, onUpdateNode, onClose }: PropertyPanelPro
   }, [selectedNode, config, onUpdateNode]);
 
   if (!selectedNode) {
-    return (
-      <div className="side-panel">
-        <div className="side-panel-header">
-          <h3>属性</h3>
-        </div>
-        <div className="side-panel-empty">
-          选择节点以编辑属性
-        </div>
-      </div>
-    );
+    return null;
   }
 
   const nodeType = selectedNode.data.nodeType;

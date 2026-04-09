@@ -58,6 +58,7 @@ interface EditorState {
     viewport: { x: number; y: number; zoom: number }
   ) => void;
   closeWorkflow: () => void;
+  autoLayout: () => void;
 }
 
 export const useEditorStore = create<EditorState>((set) => ({
@@ -134,4 +135,69 @@ export const useEditorStore = create<EditorState>((set) => ({
     selectedNodeId: null,
     isDirty: false,
   }),
+
+  autoLayout: () => set((state) => {
+    if (!state.nodes.length) return state;
+
+    const nodes = JSON.parse(JSON.stringify(state.nodes)); // deep clone to force ReactFlow rerender
+    const edges = state.edges;
+
+    const inDegree: Record<string, number> = {};
+    const adj: Record<string, string[]> = {};
+    const depths: Record<string, number> = {};
+
+    nodes.forEach((n: any) => {
+      inDegree[n.id] = 0;
+      adj[n.id] = [];
+      depths[n.id] = 0;
+    });
+
+    edges.forEach((e: any) => {
+      if (adj[e.source] && inDegree[e.target] !== undefined) {
+        adj[e.source].push(e.target);
+        inDegree[e.target]++;
+      }
+    });
+
+    const queue: string[] = Object.keys(inDegree).filter(id => inDegree[id] === 0);
+    
+    // Fallback if there's a cycle and no nodes have 0 in-degree
+    if (queue.length === 0 && nodes.length > 0) {
+      queue.push(nodes[0].id);
+    }
+
+    while(queue.length > 0) {
+      const u = queue.shift()!;
+      adj[u]?.forEach(v => {
+        depths[v] = Math.max(depths[v], depths[u] + 1);
+        inDegree[v]--;
+        if (inDegree[v] === 0) queue.push(v);
+      });
+    }
+
+    const levels: Record<number, string[]> = {};
+    nodes.forEach((n: any) => {
+      const d = depths[n.id] || 0;
+      if (!levels[d]) levels[d] = [];
+      levels[d].push(n.id);
+    });
+
+    const hSpacing = 420;
+    const vSpacing = 160;
+    
+    Object.keys(levels).forEach(levelStr => {
+      const depth = parseInt(levelStr, 10);
+      const group = levels[depth];
+      
+      group.forEach((nodeId, index) => {
+        const node = nodes.find((n: any) => n.id === nodeId)!;
+        const total = group.length;
+        const x = depth * hSpacing + 100;
+        const y = (index - (total - 1) / 2) * vSpacing + 200;
+        node.position = { x, y };
+      });
+    });
+
+    return { nodes, isDirty: true };
+  })
 }));
