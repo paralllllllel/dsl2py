@@ -186,7 +186,42 @@ function WorkflowEditorContent({ theme, onThemeToggle }: { theme: 'dark' | 'ligh
         
         <ReactFlow
           nodes={store.nodes as any[]}
-          edges={store.edges as any[]}
+          edges={(() => {
+            const staticEdges = store.edges.map((e: any) => ({ ...e, animated: false }));
+            if (!store.selectedNodeId) return staticEdges;
+
+            const edges = store.edges as any[];
+            const connectedEdgeIds = new Set<string>();
+
+            const traverse = (startId: string, direction: 'forward' | 'backward') => {
+              const queue = [startId];
+              const visited = new Set<string>();
+              
+              while (queue.length) {
+                const curr = queue.shift()!;
+                if (visited.has(curr)) continue;
+                visited.add(curr);
+                
+                edges.forEach(e => {
+                  if (direction === 'forward' && e.source === curr) {
+                    connectedEdgeIds.add(e.id);
+                    queue.push(e.target);
+                  } else if (direction === 'backward' && e.target === curr) {
+                    connectedEdgeIds.add(e.id);
+                    queue.push(e.source);
+                  }
+                });
+              }
+            };
+
+            traverse(store.selectedNodeId, 'forward');
+            traverse(store.selectedNodeId, 'backward');
+
+            return edges.map(e => ({
+              ...e,
+              animated: connectedEdgeIds.has(e.id)
+            }));
+          })()}
           onNodesChange={handleNodesChange}
           onEdgesChange={handleEdgesChange}
           onConnect={handleConnect}

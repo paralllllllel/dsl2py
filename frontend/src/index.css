@@ -635,8 +635,9 @@ body {
   filter: drop-shadow(0 0 6px var(--accent-amber-glow));
 }
 
-/* Smooth edge animation */
-.react-flow__edge-path {
+/* Smooth edge animation applied only when animated class is present */
+.react-flow__edge.animated .react-flow__edge-path,
+.react-flow__edge-animated .react-flow__edge-path {
   stroke-dasharray: 5 3;
   animation: edge-flow 0.8s linear infinite;
 }

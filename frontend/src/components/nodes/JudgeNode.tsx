@@ -6,6 +6,7 @@ interface BranchData {
   key?: string;
   id?: string;
   is_default?: boolean;
+  label?: string;
 }
 
 interface JudgeNodeProps {
@@ -64,7 +65,7 @@ function JudgeNode({ data, selected }: JudgeNodeProps) {
         {branches.map((branch, index) => {
           const branchKey = (branch.key || branch.id || `branch_${index}`) as string;
           const isDefault = branchKey.toLowerCase() === 'default' || branch.is_default;
-          const displayName = branchKey === 'default' ? '默认' : branchKey;
+          const displayName = branch.label || (branchKey === 'default' ? '默认' : branchKey);
 
           return (
             <div 
