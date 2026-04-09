@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState, useRef } from 'react';
 import {
   ReactFlow,
   Background,
+  BackgroundVariant,
   MiniMap,
   applyNodeChanges,
   applyEdgeChanges,
@@ -18,8 +19,9 @@ import { useEditorStore } from './hooks/useEditorStore';
 import { useEditorApi } from './hooks/useApi';
 import { dslToRf, rfToDsl } from './utils/adapter';
 import type { DSLNodeData } from './types/reactflow';
-import { Save, ArrowLeft, Loader2, Workflow, Sun, Moon } from 'lucide-react';
+import { Save, ArrowLeft, Loader2, Workflow, Sun, Moon, MessageSquare } from 'lucide-react';
 import './index.css';
+import AgentChatPanel from './components/AgentChatPanel';
 
 function WorkflowList() {
   const { workflows, setWorkflows, openWorkflow } = useEditorStore();
@@ -109,7 +111,17 @@ function WorkflowList() {
   );
 }
 
-function WorkflowEditorContent({ theme, onThemeToggle }: { theme: 'dark' | 'light'; onThemeToggle: () => void }) {
+function WorkflowEditorContent({
+  theme,
+  onThemeToggle,
+  highlightedNodeIds,
+  highlightedEdgeIds,
+}: {
+  theme: 'dark' | 'light';
+  onThemeToggle: () => void;
+  highlightedNodeIds: string[];
+  highlightedEdgeIds: string[];
+}) {
   const store = useEditorStore();
   const api = useEditorApi();
   const { viewport, setViewport } = useEditorStore();
@@ -204,6 +216,23 @@ function WorkflowEditorContent({ theme, onThemeToggle }: { theme: 'dark' | 'ligh
   const selectedNode = useMemo(() => {
     return (store.nodes as any[]).find((n) => n.id === store.selectedNodeId) || null;
   }, [store.nodes, store.selectedNodeId]);
+  const highlightedNodeSet = useMemo(() => new Set(highlightedNodeIds), [highlightedNodeIds]);
+  const highlightedEdgeSet = useMemo(() => new Set(highlightedEdgeIds), [highlightedEdgeIds]);
+  const renderedNodes = useMemo(() => {
+    return (store.nodes as any[]).map((node: any) => {
+      if (!highlightedNodeSet.has(node.id)) {
+        return node;
+      }
+      return {
+        ...node,
+        style: {
+          ...(node.style || {}),
+          boxShadow: '0 0 0 3px rgba(245, 158, 11, 0.95), 0 0 0 8px rgba(245, 158, 11, 0.22)',
+          borderRadius: 10,
+        },
+      };
+    });
+  }, [store.nodes, highlightedNodeSet]);
 
   return (
     <div className="flex-1 flex overflow-hidden">
@@ -229,7 +258,7 @@ function WorkflowEditorContent({ theme, onThemeToggle }: { theme: 'dark' | 'ligh
         </div>
         
         <ReactFlow
-          nodes={store.nodes as any[]}
+          nodes={renderedNodes}
           edges={(() => {
             const staticEdges = store.edges.map((e: any) => ({ ...e, animated: false }));
             if (!store.selectedNodeId) return staticEdges;
@@ -261,10 +290,22 @@ function WorkflowEditorContent({ theme, onThemeToggle }: { theme: 'dark' | 'ligh
             traverse(store.selectedNodeId, 'forward');
             traverse(store.selectedNodeId, 'backward');
 
-            return edges.map(e => ({
-              ...e,
-              animated: connectedEdgeIds.has(e.id)
-            }));
+            return edges.map(e => {
+              const isConnected = connectedEdgeIds.has(e.id);
+              const isHighlighted = highlightedEdgeSet.has(e.id);
+              return {
+                ...e,
+                animated: isConnected || isHighlighted,
+                style: isHighlighted
+                  ? {
+                      ...(e.style || {}),
+                      stroke: '#f59e0b',
+                      strokeWidth: 3,
+                      filter: 'drop-shadow(0 0 2px rgba(245,158,11,0.8))',
+                    }
+                  : e.style,
+              };
+            });
           })()}
           onNodesChange={handleNodesChange}
           onEdgesChange={handleEdgesChange}
@@ -283,7 +324,12 @@ function WorkflowEditorContent({ theme, onThemeToggle }: { theme: 'dark' | 'ligh
           }}
           className={theme}
         >
-          <Background color={theme === 'dark' ? 'rgba(255,255,255,0.04)' : 'rgba(0,0,0,0.04)'} gap={24} size={2} variant="dots" />
+          <Background
+            color={theme === 'dark' ? 'rgba(255,255,255,0.04)' : 'rgba(0,0,0,0.04)'}
+            gap={24}
+            size={2}
+            variant={BackgroundVariant.Dots}
+          />
           <CustomToolbar theme={theme} onThemeToggle={onThemeToggle} />
           <MiniMap 
             position="bottom-left"
@@ -335,6 +381,9 @@ function WorkflowEditorContent({ theme, onThemeToggle }: { theme: 'dark' | 'ligh
 export default function App() {
   const { mode, loading, error } = useEditorStore();
   const [theme, setTheme] = useState<'dark' | 'light'>('light');
+  const [agentPanelOpen, setAgentPanelOpen] = useState(false);
+  const [agentHighlightedNodeIds, setAgentHighlightedNodeIds] = useState<string[]>([]);
+  const [agentHighlightedEdgeIds, setAgentHighlightedEdgeIds] = useState<string[]>([]);
 
   const handleThemeToggle = useCallback(() => setTheme(p => p === 'dark' ? 'light' : 'dark'), []);
 
@@ -365,6 +414,14 @@ export default function App() {
           >
             {theme === 'dark' ? <Sun size={18} /> : <Moon size={18} />}
           </button>
+          <button
+            className="rounded-lg bg-amber-500 hover:bg-amber-600 text-white transition-colors flex items-center justify-center"
+            style={{ padding: '8px', width: '36px', height: '36px' }}
+            onClick={() => setAgentPanelOpen(true)}
+            title="AI 修改助手"
+          >
+            <MessageSquare size={18} />
+          </button>
         </div>
       </header>
 
@@ -372,7 +429,12 @@ export default function App() {
         <WorkflowList />
       ) : (
         <ReactFlowProvider>
-          <WorkflowEditorContent theme={theme} onThemeToggle={handleThemeToggle} />
+          <WorkflowEditorContent
+            theme={theme}
+            onThemeToggle={handleThemeToggle}
+            highlightedNodeIds={agentHighlightedNodeIds}
+            highlightedEdgeIds={agentHighlightedEdgeIds}
+          />
         </ReactFlowProvider>
       )}
 
@@ -381,6 +443,19 @@ export default function App() {
           <Loader2 className="w-10 h-10 animate-spin text-[var(--accent-amber)]" />
         </div>
       )}
+
+      <AgentChatPanel
+        isOpen={agentPanelOpen}
+        onClose={() => {
+          setAgentPanelOpen(false);
+          setAgentHighlightedNodeIds([]);
+          setAgentHighlightedEdgeIds([]);
+        }}
+        onHighlightChange={(nodeIds, edgeIds) => {
+          setAgentHighlightedNodeIds(nodeIds);
+          setAgentHighlightedEdgeIds(edgeIds);
+        }}
+      />
     </div>
   );
 }
