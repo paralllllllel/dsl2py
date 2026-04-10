@@ -9,7 +9,7 @@ from collections import defaultdict
 from .registry import NodeRegistry
 
 # 导入所有节点类以触发注册
-import nodes  # noqa: F401
+import backend.nodes  # noqa: F401
 
 logger = logging.getLogger(__name__)
 

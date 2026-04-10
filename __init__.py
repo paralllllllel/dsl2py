@@ -4,17 +4,17 @@
 """
 
 # 先导入节点以触发注册
-import nodes  # noqa: F401
+import backend.nodes  # noqa: F401
 
 from .main import DSL2Py, WorkflowRunner
-from .core import (
+from backend.core import (
     WorkflowContext,
     NodeRegistry,
     DSLParser,
     WorkflowGraph,
     WorkflowEngine
 )
-from .utils import LLMClient
+from backend.utils import LLMClient
 
 __version__ = '0.1.0'
 

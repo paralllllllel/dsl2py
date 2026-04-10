@@ -18,7 +18,7 @@ class DatabaseConfig:
 
     def _load_config(self):
         """Load database configuration from config.ini, then override with env vars."""
-        project_root = Path(__file__).parent.parent
+        project_root = Path(__file__).resolve().parents[2]
         config_path = project_root / "config.ini"
 
         # Safe defaults (no secret values in code)

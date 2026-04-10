@@ -1,9 +1,9 @@
 import unittest
 from pathlib import Path
 
-from core.unified_parser import UnifiedParser
-from core.workflow import WorkflowGraph
-from core.engine import WorkflowEngine
+from backend.core.unified_parser import UnifiedParser
+from backend.core.workflow import WorkflowGraph
+from backend.core.engine import WorkflowEngine
 
 
 class FakeLLMClient:

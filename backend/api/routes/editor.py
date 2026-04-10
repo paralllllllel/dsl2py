@@ -9,8 +9,8 @@ from typing import Dict, Any, List, Optional
 from fastapi import APIRouter, HTTPException, Query
 from pydantic import BaseModel
 
-from db.config import db_config
-from db.repositories import get_repository
+from backend.db.config import db_config
+from backend.db.repositories import get_repository
 
 logger = logging.getLogger(__name__)
 
@@ -20,7 +20,7 @@ router = APIRouter(prefix="/editor", tags=["editor"])
 ALLOWED_DIRECTORIES = ["examples", "llm_dsl"]
 
 # 项目根目录
-PROJECT_ROOT = Path(__file__).resolve().parents[2]
+PROJECT_ROOT = Path(__file__).resolve().parents[3]
 
 
 def _extract_workflow_key(path_or_key: str) -> str:
@@ -97,9 +97,9 @@ class WorkflowSaveResponse(BaseModel):
 
 def _validate_dsl(dsl: Dict[str, Any]) -> None:
     """根据 DSL 格式选择对应校验器。"""
-    from core.parser import DSLParser
-    from core.parser_canonical import CanonicalParser
-    from core.unified_parser import UnifiedParser
+    from backend.core.parser import DSLParser
+    from backend.core.parser_canonical import CanonicalParser
+    from backend.core.unified_parser import UnifiedParser
 
     detected = UnifiedParser.detect_format(dsl)
     if detected == "canonical":

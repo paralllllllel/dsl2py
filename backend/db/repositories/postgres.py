@@ -9,8 +9,8 @@ from typing import List, Optional, Dict, Any
 from sqlalchemy import create_engine, select, desc
 from sqlalchemy.orm import Session, sessionmaker
 
-from db.config import db_config
-from db.models import WorkflowDefinition, WorkflowVersion
+from backend.db.config import db_config
+from backend.db.models import WorkflowDefinition, WorkflowVersion
 
 from . import WorkflowRepository, WorkflowListItem, WorkflowDetail
 

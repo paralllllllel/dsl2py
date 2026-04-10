@@ -14,10 +14,10 @@ import psycopg
 from sqlalchemy import create_engine, inspect, text
 
 # Ensure project root is importable when running as a script.
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
-from db.config import DatabaseConfig
-from db.models import Base
+from backend.db.config import DatabaseConfig
+from backend.db.models import Base
 
 
 def _quote_ident(name: str) -> str:

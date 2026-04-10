@@ -11,7 +11,7 @@ from typing import Dict, Any, List, Optional
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
 
-from utils.llm_client import LLMClient
+from backend.utils.llm_client import LLMClient
 
 logger = logging.getLogger(__name__)
 
@@ -26,7 +26,7 @@ def _get_llm_client() -> LLMClient:
         import configparser
         from pathlib import Path
         cfg = configparser.ConfigParser()
-        cfg.read(Path(__file__).resolve().parents[2] / "config.ini", encoding='utf-8')
+        cfg.read(Path(__file__).resolve().parents[3] / "config.ini", encoding='utf-8')
 
         dashscope = os.getenv("DASHSCOPE_API_KEY") or cfg.get('dashscope', 'api_key', fallback=None)
         base_url = cfg.get('dashscope', 'base_url', fallback='https://dashscope.aliyuncs.com/compatible-mode/v1')
@@ -256,9 +256,9 @@ def _validate_dsl(dsl: Dict[str, Any]) -> Dict[str, Any]:
     Returns:
         校验结果 {"valid": bool, "errors": list}
     """
-    from core.parser import DSLParser
-    from core.parser_canonical import CanonicalParser
-    from core.unified_parser import UnifiedParser
+    from backend.core.parser import DSLParser
+    from backend.core.parser_canonical import CanonicalParser
+    from backend.core.unified_parser import UnifiedParser
 
     try:
         detected = UnifiedParser.detect_format(dsl)
@@ -388,7 +388,7 @@ async def commit_workflow(request: AgentCommitRequest):
     Returns:
         保存结果
     """
-    from api.routes.editor import _validate_dsl, _extract_workflow_key
+    from backend.api.routes.editor import _validate_dsl, _extract_workflow_key
 
     logger.info(f"Agent commit request: {request.path}")
 
@@ -410,7 +410,7 @@ async def commit_workflow(request: AgentCommitRequest):
         raise HTTPException(status_code=400, detail=f"DSL validation failed: {e}")
 
     # Try repository save first
-    from db.repositories import get_repository
+    from backend.db.repositories import get_repository
     repo = get_repository()
     try:
         repo.save_workflow(
@@ -428,14 +428,14 @@ async def commit_workflow(request: AgentCommitRequest):
             message="Workflow saved successfully"
         )
     except Exception as e:
-        from db.config import db_config
+        from backend.db.config import db_config
         if db_config.WORKFLOW_STORE in {"postgres", "hybrid"}:
             logger.error(f"Repository commit failed in {db_config.WORKFLOW_STORE} mode: {e}")
             raise HTTPException(status_code=500, detail="Workflow repository save failed")
         logger.warning(f"Repository commit failed, falling back to file: {e}")
 
     # Fallback: save to file directly
-    from api.routes.editor import _validate_path
+    from backend.api.routes.editor import _validate_path
     try:
         file_path = _validate_path(request.path)
     except HTTPException:

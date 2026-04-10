@@ -15,7 +15,7 @@ from . import WorkflowRepository, WorkflowListItem, WorkflowDetail
 logger = logging.getLogger(__name__)
 
 # Project root directory
-PROJECT_ROOT = Path(__file__).resolve().parents[2]
+PROJECT_ROOT = Path(__file__).resolve().parents[3]
 
 # Editor accessible directories
 ALLOWED_DIRECTORIES = ["examples", "llm_dsl"]

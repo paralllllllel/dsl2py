@@ -40,7 +40,7 @@ def setup_logging(
         return logging.getLogger()
 
     # 获取项目根目录
-    project_root = Path(__file__).parent.parent
+    project_root = Path(__file__).resolve().parents[2]
     log_path = project_root / log_file
 
     # 确保日志目录存在
@@ -112,7 +112,7 @@ def setup_multi_log_files(
         return logging.getLogger()
 
     # 获取项目根目录
-    project_root = Path(__file__).parent.parent
+    project_root = Path(__file__).resolve().parents[2]
 
     # 创建日志格式器
     formatter = logging.Formatter(format_string)

@@ -19,7 +19,7 @@ class APIConfig:
     def _load_config(self):
         """从config.ini加载配置"""
         # 获取项目根目录
-        project_root = Path(__file__).parent.parent
+        project_root = Path(__file__).resolve().parents[2]
         config_path = project_root / "config.ini"
 
         # 默认值

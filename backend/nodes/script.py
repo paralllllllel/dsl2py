@@ -7,7 +7,7 @@ import logging
 import json
 from typing import Dict, Any
 from .base import BaseNode
-from core.registry import NodeRegistry
+from backend.core.registry import NodeRegistry
 
 logger = logging.getLogger(__name__)
 

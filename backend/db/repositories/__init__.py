@@ -86,7 +86,7 @@ class WorkflowRepository(ABC):
 
 def get_repository() -> WorkflowRepository:
     """Get the appropriate repository based on configuration"""
-    from db.config import db_config
+    from backend.db.config import db_config
 
     if db_config.WORKFLOW_STORE == "postgres":
         from .postgres import PostgresRepository
