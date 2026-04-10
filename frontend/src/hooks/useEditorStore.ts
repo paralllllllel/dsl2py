@@ -182,19 +182,52 @@ export const useEditorStore = create<EditorState>((set) => ({
       levels[d].push(n.id);
     });
 
+    // Estimate node height based on type and data
+    const getNodeHeight = (node: any): number => {
+      // Use measured height from React Flow if available
+      if (node.measured?.height && node.measured.height > 0) {
+        return node.measured.height;
+      }
+      // Estimate based on node type
+      const nodeType = (node.type || '').toLowerCase();
+      if (nodeType === 'judge') {
+        const config = node.data?.config || {};
+        const nodeParam = (config.nodeParam as Record<string, unknown>) || {};
+        const branches = (nodeParam.branches as unknown[]) || [];
+        // header ~58px + each branch ~42px + padding ~16px
+        return 74 + Math.max(branches.length, 1) * 42;
+      }
+      if (nodeType === 'llm') return 110;
+      // Default for start, end, script, variable, unknown
+      return 90;
+    };
+
     const hSpacing = 420;
-    const vSpacing = 160;
+    const vGap = 40; // minimum gap between nodes
     
     Object.keys(levels).forEach(levelStr => {
       const depth = parseInt(levelStr, 10);
       const group = levels[depth];
       
-      group.forEach((nodeId, index) => {
+      // Get heights for all nodes in this level
+      const nodeHeights: Record<string, number> = {};
+      group.forEach(nodeId => {
         const node = nodes.find((n: any) => n.id === nodeId)!;
-        const total = group.length;
+        nodeHeights[nodeId] = getNodeHeight(node);
+      });
+
+      // Calculate total height needed for this level
+      const totalHeight = group.reduce((sum, nodeId) => sum + nodeHeights[nodeId], 0) 
+        + (group.length - 1) * vGap;
+
+      // Position nodes vertically, centered around y=200
+      let currentY = 200 - totalHeight / 2;
+
+      group.forEach((nodeId) => {
+        const node = nodes.find((n: any) => n.id === nodeId)!;
         const x = depth * hSpacing + 100;
-        const y = (index - (total - 1) / 2) * vSpacing + 200;
-        node.position = { x, y };
+        node.position = { x, y: currentY };
+        currentY += nodeHeights[nodeId] + vGap;
       });
     });
 
