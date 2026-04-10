@@ -93,6 +93,22 @@ model = qwen-max-latest
 | End node not executing | Dependency check blocking multi-upstream | End nodes skip dependency check; others force-execute after 3 retries |
 | Vision model not called | Detection only checked `capabilities` | Also checks `vlImageUrl` param and model name pattern |
 
+## Frontend: Tailwind CSS v4 Caveats
+
+The frontend uses **Tailwind CSS v4.2**, which has breaking changes from v3:
+
+- **`space-y-*` / `space-x-*`**: v4 uses CSS `gap` internally, so these only work on `flex` or `grid` containers. In v3 they used `margin` and worked on any container.
+- **`px-*` / `py-*` / `gap-*` / `mb-*` and other spacing utilities**: May silently fail in certain layout combinations (e.g. with `overflow-y-auto`, nested `flex`).
+- **Workaround**: Use **inline styles** for critical spacing/padding/margin/gap instead of Tailwind classes to guarantee they apply:
+  ```tsx
+  // BAD - may not apply in v4
+  <div className="px-6 py-5 space-y-7">
+
+  // GOOD - always applies
+  <div style={{ padding: '20px 28px', display: 'flex', flexDirection: 'column', gap: '24px' }}>
+  ```
+- Non-spacing utilities (colors, borders, border-radius, `flex`, `items-center`, etc.) are generally unaffected and can continue using Tailwind classes.
+
 ## API Endpoints
 
 - `POST /workflow/run` — async execution

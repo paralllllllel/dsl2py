@@ -276,23 +276,25 @@ export default function AgentChatPanel({ isOpen, onClose, onHighlightChange }: A
       {/* Messages */}
       <div className="flex-1 overflow-y-auto" style={{ padding: '20px 28px', display: 'flex', flexDirection: 'column', gap: '24px' }}>
         {messages.length === 0 && (
-          <div className="flex flex-col items-center justify-center h-full py-10 px-6 text-center">
-            <div className="w-16 h-16 mb-6 rounded-2xl bg-[var(--accent-amber)] flex items-center justify-center shadow-[var(--shadow-glow-amber)] opacity-90">
+          <div className="flex flex-col items-center justify-center h-full text-center" style={{ padding: '40px 24px' }}>
+            <div className="w-16 h-16 rounded-2xl bg-[var(--accent-amber)] flex items-center justify-center shadow-[var(--shadow-glow-amber)] opacity-90" style={{ marginBottom: '24px' }}>
               <Bot size={32} className="text-white" />
             </div>
-            <h4 className="text-[15px] font-semibold text-[var(--text-primary)] mb-2">有什么我可以帮忙的？</h4>
-            <p className="text-[var(--text-muted)] text-[13px] leading-relaxed mb-6 px-4">
+            <h4 className="text-[15px] font-semibold text-[var(--text-primary)]" style={{ marginBottom: '8px' }}>有什么我可以帮忙的？</h4>
+            <p className="text-[var(--text-muted)] text-[13px] leading-relaxed" style={{ marginBottom: '24px', padding: '0 16px' }}>
               描述你想要的工作流修改，AI 会自动为你生成可单独审阅的变更计划。
             </p>
-            <div className="w-full space-y-3 mt-2 px-2">
+            <div className="w-full" style={{ display: 'flex', flexDirection: 'column', gap: '12px', marginTop: '8px', padding: '0 8px' }}>
               <button 
-                className="w-full px-5 py-3.5 rounded-xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-[13px] text-[var(--text-secondary)] text-left cursor-pointer hover:border-[var(--accent-amber)] hover:text-[var(--text-primary)] transition-all shadow-[var(--shadow-sm)]"
+                className="w-full rounded-xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-[13px] text-[var(--text-secondary)] text-left cursor-pointer hover:border-[var(--accent-amber)] hover:text-[var(--text-primary)] transition-all shadow-[var(--shadow-sm)]"
+                style={{ padding: '14px 20px' }}
                 onClick={() => setInput("在 Judge_1 后添加一个 Script 节点做数据清洗")}
               >
                 "在 Judge_1 后添加一个 Script 节点..."
               </button>
               <button 
-                className="w-full px-5 py-3.5 rounded-xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-[13px] text-[var(--text-secondary)] text-left cursor-pointer hover:border-[var(--accent-amber)] hover:text-[var(--text-primary)] transition-all shadow-[var(--shadow-sm)]"
+                className="w-full rounded-xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-[13px] text-[var(--text-secondary)] text-left cursor-pointer hover:border-[var(--accent-amber)] hover:text-[var(--text-primary)] transition-all shadow-[var(--shadow-sm)]"
+                style={{ padding: '14px 20px' }}
                 onClick={() => setInput("把 LLM 节点的模型改成 qwen-max-latest")}
               >
                 "把 LLM 节点的模型改成 qwen-max-latest"
@@ -310,7 +312,7 @@ export default function AgentChatPanel({ isOpen, onClose, onHighlightChange }: A
             <div key={msg.id} className={`w-full flex ${isUser ? 'justify-end' : 'justify-start'}`}>
               <div className="w-fit max-w-[78%]">
                 {showAgentTag && (
-                  <span className="text-[11px] text-[var(--text-muted)] mb-1 ml-1 inline-flex items-center gap-1 font-medium">
+                  <span className="text-[11px] text-[var(--text-muted)] inline-flex items-center font-medium" style={{ marginBottom: '4px', marginLeft: '4px', gap: '4px' }}>
                     <Bot size={12} />
                     AI 助手
                   </span>
@@ -342,27 +344,28 @@ export default function AgentChatPanel({ isOpen, onClose, onHighlightChange }: A
         })}
 
         {currentPlan && (
-          <div className="mt-2 mx-1 p-4 bg-[var(--bg-base)] rounded-xl border border-[var(--border-default)] shadow-[var(--shadow-sm)]">
-            <div className="flex items-center justify-between mb-3">
+          <div className="bg-[var(--bg-base)] rounded-xl border border-[var(--border-default)] shadow-[var(--shadow-sm)]" style={{ margin: '8px 4px 0', padding: '16px' }}>
+            <div className="flex items-center justify-between" style={{ marginBottom: '12px' }}>
               <div className="flex items-center gap-2">
-                <div className="w-6 h-6 rounded-md bg-[var(--accent-amber-glow)] flex items-center justify-center">
+                <div className="rounded-md bg-[var(--accent-amber-glow)] flex items-center justify-center" style={{ width: '24px', height: '24px' }}>
                   <ChevronRight size={14} className="text-[var(--accent-amber)]" />
                 </div>
                 <span className="text-[13px] font-semibold text-[var(--text-primary)]">变更预览</span>
               </div>
-              <span className="text-[11px] font-medium text-[var(--text-muted)] bg-[var(--bg-elevated)] px-2 py-0.5 rounded-full border border-[var(--border-subtle)]">
+              <span className="text-[11px] font-medium text-[var(--text-muted)] bg-[var(--bg-elevated)] rounded-full border border-[var(--border-subtle)]" style={{ padding: '2px 8px' }}>
                 {currentPlan.patch.length} 项操作
               </span>
             </div>
-            <div className="mb-3 text-[11px] text-[var(--text-muted)]">
+            <div className="text-[11px] text-[var(--text-muted)]" style={{ marginBottom: '12px' }}>
               影响 {highlightedNodes.size} 个节点，{highlightedEdges.size} 条连线
             </div>
 
-            <div className="space-y-2 max-h-48 overflow-y-auto">
+            <div className="overflow-y-auto" style={{ display: 'flex', flexDirection: 'column', gap: '8px', maxHeight: '192px' }}>
               {currentPlan.patch.map((op, idx) => (
                 <div
                   key={idx}
-                  className="flex items-center gap-2 text-xs"
+                  className="flex items-center text-xs"
+                  style={{ gap: '8px' }}
                 >
                   <span
                     className="w-2 h-2 rounded-full flex-shrink-0"
@@ -376,8 +379,8 @@ export default function AgentChatPanel({ isOpen, onClose, onHighlightChange }: A
             </div>
 
             {currentPlan.warnings.length > 0 && (
-              <div className="mt-3 p-3 bg-[var(--accent-amber-glow)] rounded-lg border border-[var(--accent-amber)]/20">
-                <div className="flex items-start gap-2">
+              <div className="bg-[var(--accent-amber-glow)] rounded-lg border border-[var(--accent-amber)]/20" style={{ marginTop: '12px', padding: '12px' }}>
+                <div className="flex items-start" style={{ gap: '8px' }}>
                   <AlertTriangle size={14} className="text-[var(--accent-amber)] flex-shrink-0 mt-0.5" />
                   <div className="text-[11px] text-[var(--accent-amber)] leading-relaxed">
                     {currentPlan.warnings.map((w, i) => (
@@ -389,11 +392,12 @@ export default function AgentChatPanel({ isOpen, onClose, onHighlightChange }: A
             )}
 
             {/* Apply/Discard buttons */}
-            <div className="flex gap-2 mt-4 pt-4 border-t border-[var(--border-subtle)]">
+            <div className="flex border-t border-[var(--border-subtle)]" style={{ gap: '8px', marginTop: '16px', paddingTop: '16px' }}>
               <button
                 onClick={handleDiscard}
                 disabled={isApplying}
-                className="flex-1 flex items-center justify-center gap-2 px-3 py-2.5 rounded-lg bg-[var(--bg-elevated)] hover:bg-[var(--bg-surface)] text-[var(--text-primary)] text-[13px] font-medium transition-all border border-[var(--border-default)] hover:border-[var(--border-strong)] disabled:opacity-50"
+                className="flex-1 flex items-center justify-center rounded-lg bg-[var(--bg-elevated)] hover:bg-[var(--bg-surface)] text-[var(--text-primary)] text-[13px] font-medium transition-all border border-[var(--border-default)] hover:border-[var(--border-strong)] disabled:opacity-50"
+                style={{ gap: '8px', padding: '10px 12px' }}
               >
                 <Undo2 size={14} />
                 放弃
@@ -401,7 +405,8 @@ export default function AgentChatPanel({ isOpen, onClose, onHighlightChange }: A
               <button
                 onClick={handleApply}
                 disabled={isApplying}
-                className="flex-1 flex items-center justify-center gap-2 px-3 py-2.5 rounded-lg bg-[var(--accent-amber)] hover:bg-[#e69100] text-white text-[13px] font-medium transition-all shadow-[var(--shadow-md)] hover:shadow-[var(--shadow-glow-amber)] disabled:opacity-50"
+                className="flex-1 flex items-center justify-center rounded-lg bg-[var(--accent-amber)] hover:bg-[#e69100] text-white text-[13px] font-medium transition-all shadow-[var(--shadow-md)] hover:shadow-[var(--shadow-glow-amber)] disabled:opacity-50"
+                style={{ gap: '8px', padding: '10px 12px' }}
               >
                 {isApplying ? (
                   <>
