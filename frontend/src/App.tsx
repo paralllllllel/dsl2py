@@ -20,7 +20,7 @@ import { useEditorStore } from './hooks/useEditorStore';
 import { useEditorApi } from './hooks/useApi';
 import { dslToRf, rfToDsl } from './utils/adapter';
 import type { DSLNodeData } from './types/reactflow';
-import { Save, ArrowLeft, Loader2, Workflow, Sun, Moon, MessageSquare } from 'lucide-react';
+import { Save, ArrowLeft, Loader2, Workflow, Sun, Moon, Bot } from 'lucide-react';
 import './index.css';
 import AgentChatPanel from './components/AgentChatPanel';
 
@@ -400,6 +400,12 @@ export default function App() {
 
   const handleThemeToggle = useCallback(() => setTheme(p => p === 'dark' ? 'light' : 'dark'), []);
 
+  // Sync theme class on document.body so portal content inherits theme variables
+  useEffect(() => {
+    document.body.classList.toggle('light', theme === 'light');
+    document.body.classList.toggle('dark', theme === 'dark');
+  }, [theme]);
+
   return (
     <div className={`app h-screen w-screen flex flex-col font-sans overflow-hidden transition-colors duration-300 ${theme}`}>
       <header 
@@ -428,12 +434,12 @@ export default function App() {
             {theme === 'dark' ? <Sun size={18} /> : <Moon size={18} />}
           </button>
           <button
-            className="rounded-lg bg-amber-500 hover:bg-amber-600 text-white transition-colors flex items-center justify-center"
-            style={{ padding: '8px', width: '36px', height: '36px' }}
+            className="rounded-xl bg-[var(--accent-amber)] hover:bg-[#e69100] text-white transition-all flex items-center justify-center shadow-[var(--shadow-glow-amber)]"
+            style={{ width: '36px', height: '36px' }}
             onClick={() => setAgentPanelOpen(true)}
             title="AI 修改助手"
           >
-            <MessageSquare size={18} />
+            <Bot size={20} />
           </button>
         </div>
       </header>

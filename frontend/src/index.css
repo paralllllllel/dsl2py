@@ -60,7 +60,7 @@
 }
 
 /* ---------- Light Theme ---------- */
-.app.light {
+.app.light, .light {
   --bg-base: #faf9f7;
   --bg-surface: #ffffff;
   --bg-elevated: #f1f0ee;
