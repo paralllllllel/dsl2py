@@ -41,8 +41,17 @@ async function fetchJson<T>(url: string, options?: RequestInit): Promise<T> {
   });
 
   if (!response.ok) {
-    const error = await response.json().catch(() => ({ detail: 'Unknown error' }));
-    throw new Error(error.detail || `HTTP ${response.status}`);
+    const raw = await response.text().catch(() => '');
+    let detail = '';
+    if (raw) {
+      try {
+        const parsed = JSON.parse(raw);
+        detail = parsed?.detail || parsed?.message || raw;
+      } catch {
+        detail = raw;
+      }
+    }
+    throw new Error(detail || `${response.status} ${response.statusText || 'Request failed'}`);
   }
 
   return response.json();

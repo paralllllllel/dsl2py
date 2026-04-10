@@ -8,6 +8,7 @@ import {
   applyEdgeChanges,
   addEdge,
   ReactFlowProvider,
+  useReactFlow,
 } from '@xyflow/react';
 import '@xyflow/react/dist/style.css';
 
@@ -125,6 +126,7 @@ function WorkflowEditorContent({
   const store = useEditorStore();
   const api = useEditorApi();
   const { viewport, setViewport } = useEditorStore();
+  const reactFlow = useReactFlow();
   
   const reactFlowWrapper = useRef<HTMLDivElement>(null);
   const [reactFlowInstance, setReactFlowInstance] = useState<any>(null);
@@ -233,6 +235,17 @@ function WorkflowEditorContent({
       };
     });
   }, [store.nodes, highlightedNodeSet]);
+
+  useEffect(() => {
+    if (!reactFlowInstance || !store.nodes.length || store.isDirty) return;
+    const layoutNodeCount = Object.keys(store.currentLayout?.nodes || {}).length;
+    if (layoutNodeCount >= store.nodes.length) return;
+
+    // 新版本包含未写入布局的节点时，自动 fitView，避免“已添加但看不到”
+    setTimeout(() => {
+      reactFlow.fitView({ duration: 500, padding: 0.2 });
+    }, 30);
+  }, [reactFlow, reactFlowInstance, store.currentLayout, store.isDirty, store.nodes.length]);
 
   return (
     <div className="flex-1 flex overflow-hidden">

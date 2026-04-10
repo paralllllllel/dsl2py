@@ -17,6 +17,7 @@ logger = logging.getLogger(__name__)
 
 # 延迟初始化 LLM 客户端
 _llm_client: Optional[LLMClient] = None
+DSL_AGENT_MODEL = "qwen3.6-plus"
 
 
 def _get_llm_client() -> LLMClient:
@@ -30,15 +31,13 @@ def _get_llm_client() -> LLMClient:
 
         dashscope = os.getenv("DASHSCOPE_API_KEY") or cfg.get('dashscope', 'api_key', fallback=None)
         base_url = cfg.get('dashscope', 'base_url', fallback='https://dashscope.aliyuncs.com/compatible-mode/v1')
-        model = cfg.get('dashscope', 'model', fallback='qwen-max')
-
         if not dashscope:
             raise RuntimeError("Missing DASHSCOPE_API_KEY. Please configure it in env or config.ini [dashscope].")
 
         _llm_client = LLMClient(
             api_key=dashscope,
             base_url=base_url,
-            default_model=model
+            default_model=DSL_AGENT_MODEL
         )
     return _llm_client
 
@@ -298,7 +297,11 @@ async def plan_modification(request: AgentPlanRequest):
             {"role": "system", "content": AGENT_SYSTEM_PROMPT},
             {"role": "user", "content": json.dumps(context, ensure_ascii=False)}
         ]
-        response = _get_llm_client().chat(messages=messages)
+        response = _get_llm_client().chat(
+            messages=messages,
+            model=DSL_AGENT_MODEL,
+            extra_body={"enable_thinking": False},
+        )
 
         # Parse LLM response
         try:

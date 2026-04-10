@@ -58,7 +58,7 @@ interface EditorState {
     viewport: { x: number; y: number; zoom: number }
   ) => void;
   closeWorkflow: () => void;
-  autoLayout: () => void;
+  autoLayout: (markDirty?: boolean) => void;
 }
 
 export const useEditorStore = create<EditorState>((set) => ({
@@ -136,7 +136,7 @@ export const useEditorStore = create<EditorState>((set) => ({
     isDirty: false,
   }),
 
-  autoLayout: () => set((state) => {
+  autoLayout: (markDirty = true) => set((state) => {
     if (!state.nodes.length) return state;
 
     const nodes = JSON.parse(JSON.stringify(state.nodes)); // deep clone to force ReactFlow rerender
@@ -198,6 +198,6 @@ export const useEditorStore = create<EditorState>((set) => ({
       });
     });
 
-    return { nodes, isDirty: true };
+    return { nodes, isDirty: markDirty };
   })
 }));

@@ -80,6 +80,7 @@ class AgentConversation(Base):
 
     id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     workflow_id = Column(UUID(as_uuid=True), ForeignKey("workflow_definitions.id"), nullable=True)
+    workflow_key = Column(String(255), nullable=True)  # 存储 workflow_key 用于 chat 对话
     title = Column(String(255), nullable=False)
     status = Column(String(50), nullable=False, default="active")
     created_at = Column(DateTime, default=datetime.utcnow, nullable=False)

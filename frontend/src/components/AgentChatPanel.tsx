@@ -1,5 +1,6 @@
 import { useState, useCallback, useRef, useEffect } from 'react';
 import { useAgentApi } from '../hooks/useAgentApi';
+import { useEditorApi } from '../hooks/useApi';
 import { useEditorStore } from '../hooks/useEditorStore';
 import { previewPatch, getHighlightedNodeIds, getHighlightedEdgeIds, getChangeColor, describePatchOperation } from '../utils/patchEngine';
 import type { AgentPlanRequest, AgentPlanResponse, ChatMessage, PatchOperation } from '../types/agent';
@@ -16,10 +17,12 @@ export default function AgentChatPanel({ isOpen, onClose, onHighlightChange }: A
   const [input, setInput] = useState('');
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [currentPlan, setCurrentPlan] = useState<AgentPlanResponse | null>(null);
+  const [conversationId, setConversationId] = useState<string | null>(null);
   const [isApplying, setIsApplying] = useState(false);
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
-  const { planModification, applyPatch, loading } = useAgentApi();
+  const { chatMessage, confirmEdit, planModification, loading } = useAgentApi();
+  const editorApi = useEditorApi();
   const store = useEditorStore();
 
   const scrollToBottom = useCallback(() => {
@@ -72,14 +75,18 @@ export default function AgentChatPanel({ isOpen, onClose, onHighlightChange }: A
         throw new Error('当前工作流不可用');
       }
 
-      const request: AgentPlanRequest = {
+      const workflowKey = store.currentPath
+        ? (store.currentPath.endsWith('.yml') || store.currentPath.endsWith('.yaml')
+          ? store.currentPath.split('/').pop()?.replace(/\.(yml|yaml)$/i, '') || store.currentPath
+          : store.currentPath)
+        : (store.currentName || 'default_workflow');
+
+      const chatResponse = await chatMessage({
+        conversation_id: conversationId || undefined,
+        workflow_key: workflowKey,
         message: userMessage.content,
         dsl: currentDsl,
-        layout: store.currentLayout || undefined,
-        selection: store.selectedNodeId ? { node_ids: [store.selectedNodeId] } : undefined,
-      };
-
-      const response = await planModification(request);
+      });
 
       // Replace loading message with actual response
       setMessages(prev => prev.map(msg =>
@@ -87,15 +94,52 @@ export default function AgentChatPanel({ isOpen, onClose, onHighlightChange }: A
           ? {
               ...msg,
               role: 'agent',
-              content: response.summary,
+              content: chatResponse.reply,
               timestamp: Date.now(),
-              planResponse: response,
               isLoading: false,
             }
           : msg
       ));
 
-      setCurrentPlan(response);
+      setConversationId(chatResponse.conversation_id);
+
+      if (chatResponse.edit_instruction) {
+        const request: AgentPlanRequest = {
+          message: chatResponse.edit_instruction.goal,
+          dsl: currentDsl,
+          layout: store.currentLayout || undefined,
+          selection: store.selectedNodeId ? { node_ids: [store.selectedNodeId] } : undefined,
+        };
+        const response = await planModification(request);
+        setMessages(prev => prev.map(msg =>
+          msg.id === loadingMessage.id
+            ? {
+                ...msg,
+                role: 'agent',
+                content: chatResponse.reply,
+                timestamp: Date.now(),
+                planResponse: response,
+                isLoading: false,
+              }
+            : msg
+        ));
+        setCurrentPlan(response);
+      } else {
+        setCurrentPlan(null);
+      }
+
+      if (chatResponse.warnings?.length) {
+        setMessages(prev => ([
+          ...prev,
+          {
+            id: `warn-${Date.now()}`,
+            role: 'system',
+            content: chatResponse.warnings.join('\n'),
+            timestamp: Date.now(),
+              isLoading: false,
+            }
+        ]));
+      }
     } catch (e) {
       // Replace loading message with error
       setMessages(prev => prev.map(msg =>
@@ -110,46 +154,43 @@ export default function AgentChatPanel({ isOpen, onClose, onHighlightChange }: A
           : msg
       ));
     }
-  }, [input, store.originalDsl, store.currentLayout, store.selectedNodeId, planModification, getCurrentDsl]);
+  }, [input, store.originalDsl, store.currentPath, store.currentName, store.currentLayout, store.selectedNodeId, chatMessage, conversationId, planModification, getCurrentDsl]);
 
   const handleApply = useCallback(async () => {
-    if (!currentPlan || !store.originalDsl) return;
+    if (!conversationId || !store.originalDsl) return;
 
     setIsApplying(true);
     try {
-      const currentDsl = await getCurrentDsl();
-      if (!currentDsl) {
-        throw new Error('当前工作流不可用');
-      }
-
-      const response = await applyPatch({
-        dsl: currentDsl,
-        patch: currentPlan.patch,
+      const response = await confirmEdit({
+        conversation_id: conversationId,
+        confirm: true,
+        patch: currentPlan?.patch,
+        patch_summary: currentPlan?.summary,
       });
 
       if (response.success) {
-        // Update store with new nodes/edges
-        const { dslToRf } = await import('../utils/adapter');
-        const { nodes, edges, viewport } = dslToRf(
-          response.dsl,
-          response.layout || null
-        );
-        store.openWorkflow(
-          store.currentPath!,
-          store.currentName!,
-          response.dsl,
-          response.layout || null,
-          nodes,
-          edges,
-          viewport
-        );
-        store.setDirty(true);
+        if (store.currentPath) {
+          const latest = await editorApi.readWorkflow(store.currentPath);
+          const { dslToRf } = await import('../utils/adapter');
+          const { nodes, edges, viewport } = dslToRf(latest.dsl, latest.layout || null);
+          store.openWorkflow(
+            latest.path,
+            latest.name,
+            latest.dsl,
+            latest.layout || null,
+            nodes,
+            edges,
+            viewport
+          );
+          // Agent 应用后自动触发排版，避免新增节点位置异常；不标记为未保存修改。
+          store.autoLayout(false);
+        }
 
         // Add success message
         const successMessage: ChatMessage = {
           id: `success-${Date.now()}`,
           role: 'agent',
-          content: '修改已成功应用！',
+          content: `修改已成功应用并保存！${response.patch_summary ? `\n\n${response.patch_summary}` : ''}`,
           timestamp: Date.now(),
         };
         setMessages(prev => [...prev, successMessage]);
@@ -159,7 +200,7 @@ export default function AgentChatPanel({ isOpen, onClose, onHighlightChange }: A
         const errorMessage: ChatMessage = {
           id: `error-${Date.now()}`,
           role: 'agent',
-          content: `应用失败: ${response.error || response.validation.errors.join(', ')}`,
+          content: `应用失败: ${response.error || response.message}`,
           timestamp: Date.now(),
         };
         setMessages(prev => [...prev, errorMessage]);
@@ -175,11 +216,14 @@ export default function AgentChatPanel({ isOpen, onClose, onHighlightChange }: A
     } finally {
       setIsApplying(false);
     }
-  }, [currentPlan, store, applyPatch, getCurrentDsl]);
+  }, [conversationId, currentPlan, store, confirmEdit, editorApi]);
 
   const handleDiscard = useCallback(() => {
+    if (conversationId) {
+      confirmEdit({ conversation_id: conversationId, confirm: false }).catch(() => {});
+    }
     setCurrentPlan(null);
-  }, []);
+  }, [conversationId, confirmEdit]);
 
   const preview = currentPlan ? previewPatch(store.nodes, store.edges, currentPlan.patch) : null;
   const highlightedNodes = currentPlan && preview

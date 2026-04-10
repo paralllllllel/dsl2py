@@ -102,6 +102,64 @@ export interface AgentCommitResponse {
   message: string;
 }
 
+export type ConversationStatus =
+  | 'collecting'
+  | 'ready_to_plan'
+  | 'pending_confirm'
+  | 'executing'
+  | 'done'
+  | 'failed';
+
+export interface ChatMessageRequest {
+  conversation_id?: string;
+  workflow_key: string;
+  message: string;
+  dsl?: DSL;
+}
+
+export interface ChatEditInstruction {
+  workflow_key: string;
+  goal: string;
+  constraints: string[];
+  selection?: {
+    node_ids?: string[];
+    edge_ids?: string[];
+  };
+  confirmation_required: boolean;
+  acceptance_criteria: string[];
+}
+
+export interface ChatMessageResponse {
+  conversation_id: string;
+  status: ConversationStatus;
+  reply: string;
+  edit_instruction?: ChatEditInstruction | null;
+  confirmation_required: boolean;
+  warnings: string[];
+  is_high_risk: boolean;
+}
+
+export interface ConfirmEditRequest {
+  conversation_id: string;
+  confirm: boolean;
+  patch?: PatchOperation[];
+  patch_summary?: string;
+}
+
+export interface ConfirmEditResponse {
+  success: boolean;
+  conversation_id: string;
+  status: ConversationStatus;
+  message: string;
+  patch_summary?: string | null;
+  validation_result?: {
+    valid: boolean;
+    errors: string[];
+  } | null;
+  error?: string | null;
+  error_class?: string | null;
+}
+
 // Chat message types for UI
 export type ChatMessageRole = 'user' | 'agent' | 'system';
 
