@@ -33,7 +33,7 @@ backup_count = 5
 
 [database]
 # 工作流存储模式: file | postgres | hybrid
-workflow_store = file
+workflow_store = postgres
 # PostgreSQL 连接配置
 host = localhost
 port = 5432

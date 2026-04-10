@@ -85,15 +85,13 @@ class WorkflowRepository(ABC):
 
 
 def get_repository() -> WorkflowRepository:
-    """Get the appropriate repository based on configuration"""
+    """Get PostgreSQL repository (DB-only mode)."""
     from backend.db.config import db_config
 
-    if db_config.WORKFLOW_STORE == "postgres":
-        from .postgres import PostgresRepository
-        return PostgresRepository()
-    elif db_config.WORKFLOW_STORE == "hybrid":
-        from .hybrid import HybridRepository
-        return HybridRepository()
-    else:
-        from .base import FileRepository
-        return FileRepository()
+    if db_config.WORKFLOW_STORE != "postgres":
+        raise RuntimeError(
+            f"Only postgres store is supported, got WORKFLOW_STORE={db_config.WORKFLOW_STORE}"
+        )
+
+    from .postgres import PostgresRepository
+    return PostgresRepository()

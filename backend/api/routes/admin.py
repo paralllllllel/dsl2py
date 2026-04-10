@@ -5,8 +5,8 @@
 
 import logging
 import time
-from pathlib import Path
 from fastapi import APIRouter
+from backend.db.repositories import get_repository
 from ..models import (
     HealthResponse,
     WorkflowListResponse,
@@ -51,38 +51,21 @@ async def health_check():
 async def list_workflows():
     """列出所有可用的工作流
 
-    扫描当前目录和 examples 目录中的 YAML 文件
+    从数据库读取工作流列表
 
     Returns:
         工作流列表
     """
-    workflows = []
-
-    # 扫描当前目录和 examples 目录
-    search_paths = [
-        Path.cwd(),
-        Path.cwd() / "examples"
+    repo = get_repository()
+    items = repo.list_workflows()
+    workflows = [
+        WorkflowInfo(
+            name=item.name,
+            path=item.path or item.workflow_key,
+            description=f"Workflow: {item.workflow_key}"
+        )
+        for item in items
     ]
-
-    for search_path in search_paths:
-        if search_path.exists():
-            for yaml_file in search_path.glob("*.yml"):
-                workflows.append(
-                    WorkflowInfo(
-                        name=yaml_file.stem,
-                        path=str(yaml_file),
-                        description=f"Workflow: {yaml_file.name}"
-                    )
-                )
-
-            for yaml_file in search_path.glob("*.yaml"):
-                workflows.append(
-                    WorkflowInfo(
-                        name=yaml_file.stem,
-                        path=str(yaml_file),
-                        description=f"Workflow: {yaml_file.name}"
-                    )
-                )
 
     return WorkflowListResponse(
         workflows=workflows,

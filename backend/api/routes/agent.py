@@ -380,7 +380,7 @@ async def apply_patch(request: AgentApplyRequest):
 
 @router.post("/commit", response_model=AgentCommitResponse)
 async def commit_workflow(request: AgentCommitRequest):
-    """保存 DSL 到文件或数据库
+    """保存 DSL 到数据库
 
     Args:
         request: 包含路径、DSL 和布局的请求
@@ -409,7 +409,6 @@ async def commit_workflow(request: AgentCommitRequest):
         logger.error(f"DSL validation failed: {e}")
         raise HTTPException(status_code=400, detail=f"DSL validation failed: {e}")
 
-    # Try repository save first
     from backend.db.repositories import get_repository
     repo = get_repository()
     try:
@@ -428,37 +427,8 @@ async def commit_workflow(request: AgentCommitRequest):
             message="Workflow saved successfully"
         )
     except Exception as e:
-        from backend.db.config import db_config
-        if db_config.WORKFLOW_STORE in {"postgres", "hybrid"}:
-            logger.error(f"Repository commit failed in {db_config.WORKFLOW_STORE} mode: {e}")
-            raise HTTPException(status_code=500, detail="Workflow repository save failed")
-        logger.warning(f"Repository commit failed, falling back to file: {e}")
-
-    # Fallback: save to file directly
-    from backend.api.routes.editor import _validate_path
-    try:
-        file_path = _validate_path(request.path)
-    except HTTPException:
-        raise
-    except Exception as e:
-        logger.error(f"Failed to validate path: {e}")
-        raise HTTPException(status_code=400, detail=str(e))
-
-    import yaml
-    try:
-        file_path.parent.mkdir(parents=True, exist_ok=True)
-        with open(file_path, 'w', encoding='utf-8') as f:
-            yaml.safe_dump(dsl, f, allow_unicode=True, sort_keys=False)
-
-        logger.info(f"Workflow committed to file: {request.path}")
-        return AgentCommitResponse(
-            success=True,
-            path=request.path,
-            message="Workflow saved successfully"
-        )
-    except Exception as e:
-        logger.error(f"Failed to save workflow: {e}")
-        raise HTTPException(status_code=500, detail=f"Failed to save file: {e}")
+        logger.error(f"Repository commit failed in postgres mode: {e}")
+        raise HTTPException(status_code=500, detail="Workflow repository save failed")
 
 
 @router.post("/dry-run", response_model=AgentApplyResponse)

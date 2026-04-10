@@ -5,11 +5,10 @@
 
 import asyncio
 import logging
-import os
-from pathlib import Path
 from typing import Dict, Optional
 from datetime import datetime
-from main import DSL2Py
+from backend.main import DSL2Py
+from backend.db.repositories import get_repository
 from .config import config
 
 logger = logging.getLogger(__name__)
@@ -26,96 +25,82 @@ class WorkflowCache:
         self._cache: Dict[str, dict] = {}
         self._lock = asyncio.Lock()
 
-    async def get_or_create(self, workflow_path: str):
-        """获取或创建工作流Runner
+    async def get_or_create(self, workflow_key: str):
+        """获取或创建工作流Runner（从数据库）
 
         Args:
-            workflow_path: 工作流文件路径
+            workflow_key: 工作流 key
 
         Returns:
             WorkflowRunner实例
         """
         async with self._lock:
-            # 转换为绝对路径作为缓存key
-            abs_path = str(Path(workflow_path).resolve())
-
-            # 检查文件是否存在
-            if not os.path.exists(abs_path):
-                raise FileNotFoundError(f"Workflow file not found: {abs_path}")
-
-            # 获取文件修改时间
-            mtime = os.path.getmtime(abs_path)
+            repo = get_repository()
+            detail = repo.get_workflow(workflow_key)
+            if not detail:
+                raise FileNotFoundError(f"Workflow not found in database: {workflow_key}")
+            cache_version = str(detail.version_no) if detail.version_no is not None else ""
 
             # 检查缓存是否存在且未过期
-            if abs_path in self._cache:
-                cached = self._cache[abs_path]
+            if workflow_key in self._cache:
+                cached = self._cache[workflow_key]
 
-                # 如果文件未修改，直接返回缓存的runner
-                if cached['mtime'] == mtime:
-                    logger.debug(f"Cache hit for workflow: {workflow_path}")
+                # 如果版本未变化，直接返回缓存 runner
+                if cached['version'] == cache_version:
+                    logger.debug(f"Cache hit for workflow: {workflow_key}")
                     return cached['runner']
-                else:
-                    logger.info(f"Cache expired for workflow: {workflow_path} (file modified)")
+                logger.info(f"Cache expired for workflow: {workflow_key} (version changed)")
 
             # 缓存未命中或已过期，重新加载
-            logger.info(f"Loading workflow from file: {workflow_path}")
+            logger.info(f"Loading workflow from database: {workflow_key}")
 
-            # 在线程池中执行（因为是同步I/O）
             loop = asyncio.get_event_loop()
             runner = await loop.run_in_executor(
                 None,
-                DSL2Py.from_yaml,
-                abs_path
+                DSL2Py.from_dsl,
+                detail.dsl
             )
 
             # 存入缓存
-            self._cache[abs_path] = {
+            self._cache[workflow_key] = {
                 'runner': runner,
-                'mtime': mtime,
+                'version': cache_version,
                 'loaded_at': datetime.now(),
                 'access_count': 0
             }
 
-            logger.info(f"Workflow cached: {workflow_path}")
+            logger.info(f"Workflow cached: {workflow_key}")
             return runner
 
-    async def execute(self, workflow_path: str, inputs: dict) -> dict:
+    async def execute(self, workflow_key: str, inputs: dict) -> dict:
         """执行工作流（使用缓存）
 
         Args:
-            workflow_path: 工作流文件路径
+            workflow_key: 工作流 key
             inputs: 输入参数
 
         Returns:
             执行结果
         """
-        # 检查是否启用缓存
         if not config.is_cache_enabled():
-            logger.debug("Workflow cache is disabled, loading DSL each time")
-            # 不使用缓存，每次都重新加载
+            logger.debug("Workflow cache is disabled, loading workflow from database each time")
+            repo = get_repository()
+            detail = repo.get_workflow(workflow_key)
+            if not detail:
+                raise FileNotFoundError(f"Workflow not found in database: {workflow_key}")
             loop = asyncio.get_event_loop()
-            result = await loop.run_in_executor(
-                None,
-                DSL2Py.quick_run,
-                workflow_path,
-                inputs
-            )
+            runner = await loop.run_in_executor(None, DSL2Py.from_dsl, detail.dsl)
+            result = await loop.run_in_executor(None, runner.run, inputs)
             return result
 
-        # 使用缓存
-        # 获取缓存的runner
-        runner = await self.get_or_create(workflow_path)
+        runner = await self.get_or_create(workflow_key)
 
-        # 更新访问计数
         async with self._lock:
-            abs_path = str(Path(workflow_path).resolve())
-            if abs_path in self._cache:
-                self._cache[abs_path]['access_count'] += 1
+            if workflow_key in self._cache:
+                self._cache[workflow_key]['access_count'] += 1
 
-        # 重置context（清除上次执行的数据）
         runner.reset()
 
-        # 在线程池中执行工作流
         loop = asyncio.get_event_loop()
         result = await loop.run_in_executor(
             None,
@@ -125,20 +110,19 @@ class WorkflowCache:
 
         return result
 
-    async def invalidate(self, workflow_path: str) -> bool:
+    async def invalidate(self, workflow_key: str) -> bool:
         """使指定工作流的缓存失效
 
         Args:
-            workflow_path: 工作流文件路径
+            workflow_key: 工作流 key
 
         Returns:
             是否成功使缓存失效
         """
         async with self._lock:
-            abs_path = str(Path(workflow_path).resolve())
-            if abs_path in self._cache:
-                del self._cache[abs_path]
-                logger.info(f"Cache invalidated for workflow: {workflow_path}")
+            if workflow_key in self._cache:
+                del self._cache[workflow_key]
+                logger.info(f"Cache invalidated for workflow: {workflow_key}")
                 return True
             return False
 
@@ -168,10 +152,10 @@ class WorkflowCache:
 
             for path, info in self._cache.items():
                 stats['workflows'].append({
-                    'path': path,
+                    'workflow_key': path,
                     'loaded_at': info['loaded_at'].isoformat(),
                     'access_count': info['access_count'],
-                    'mtime': datetime.fromtimestamp(info['mtime']).isoformat()
+                    'version': info.get('version')
                 })
 
             return stats

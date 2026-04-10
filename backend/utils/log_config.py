@@ -1,209 +1,135 @@
-"""日志配置模块
-
-提供统一的日志配置，支持日志文件大小限制和自动轮转
-"""
+"""Logging configuration: console + PostgreSQL (no local files)."""
 
 import logging
-from logging.handlers import RotatingFileHandler
-import os
-from pathlib import Path
+import sys
+from datetime import datetime
+from typing import Any, Dict, Optional
 
-# 全局标志，防止重复配置
+from sqlalchemy import create_engine
+from sqlalchemy.orm import sessionmaker
+
+from backend.db.config import db_config
+from backend.db.models import AppLog, Base
+
 _logging_configured = False
 
 
-def setup_logging(
-    log_file: str = "api.log",
-    max_bytes: int = 200 * 1024 * 1024,  # 200MB
-    backup_count: int = 5,
-    level: int = logging.INFO,
-    format_string: str = '%(asctime)s - %(name)s - %(levelname)s - %(message)s',
-    force: bool = False
+class DatabaseLogHandler(logging.Handler):
+    """Write application logs into PostgreSQL."""
+
+    def __init__(self, level: int = logging.INFO):
+        super().__init__(level=level)
+        self._engine = create_engine(
+            db_config.get_sync_url(),
+            pool_size=db_config.POOL_SIZE,
+            max_overflow=db_config.MAX_OVERFLOW,
+            pool_pre_ping=db_config.POOL_PRE_PING,
+        )
+        self._SessionLocal = sessionmaker(bind=self._engine)
+        self._ready = False
+
+    def _ensure_table(self) -> None:
+        if self._ready:
+            return
+        # Ensure log table exists even if migrations were not applied.
+        Base.metadata.create_all(self._engine, tables=[AppLog.__table__])
+        self._ready = True
+
+    def emit(self, record: logging.LogRecord) -> None:
+        try:
+            self._ensure_table()
+            message = self.format(record)
+            extra: Dict[str, Any] = {}
+            for key in ("task_id", "workflow_path", "workflow_key"):
+                if hasattr(record, key):
+                    extra[key] = getattr(record, key)
+
+            with self._SessionLocal() as session:
+                session.add(AppLog(
+                    level=record.levelname,
+                    logger=record.name,
+                    message=message,
+                    module=record.module,
+                    func_name=record.funcName,
+                    line_no=record.lineno,
+                    pathname=record.pathname,
+                    extra_json=extra or None,
+                    created_at=datetime.utcnow(),
+                ))
+                session.commit()
+        except Exception:
+            # Never break app flow due to logging failures.
+            self.handleError(record)
+
+
+def _configure_root_logger(
+    level: int,
+    format_string: str,
+    force: bool,
 ) -> logging.Logger:
-    """配置日志系统
-
-    Args:
-        log_file: 日志文件路径（相对于项目根目录）
-        max_bytes: 单个日志文件最大大小（字节），默认 200MB
-        backup_count: 保留的备份文件数量，默认 5 个
-        level: 日志级别，默认 INFO
-        format_string: 日志格式字符串
-        force: 是否强制重新配置（默认 False，如果已配置则跳过）
-
-    Returns:
-        配置好的根日志记录器
-    """
     global _logging_configured
-
-    # 如果已经配置过，且不是强制模式，直接返回
     if _logging_configured and not force:
         return logging.getLogger()
 
-    # 获取项目根目录
-    project_root = Path(__file__).resolve().parents[2]
-    log_path = project_root / log_file
-
-    # 确保日志目录存在
-    log_path.parent.mkdir(parents=True, exist_ok=True)
-
-    # 创建日志格式器
     formatter = logging.Formatter(format_string)
-
-    # 创建根日志记录器
     root_logger = logging.getLogger()
     root_logger.setLevel(level)
-
-    # 清除已有的处理器（避免重复配置）
     root_logger.handlers.clear()
 
-    # 添加控制台处理器
-    console_handler = logging.StreamHandler()
+    console_handler = logging.StreamHandler(sys.stdout)
     console_handler.setLevel(level)
     console_handler.setFormatter(formatter)
     root_logger.addHandler(console_handler)
 
-    # 添加轮转文件处理器
-    file_handler = RotatingFileHandler(
-        filename=str(log_path),
-        maxBytes=max_bytes,
-        backupCount=backup_count,
-        encoding='utf-8'
-    )
-    file_handler.setLevel(level)
-    file_handler.setFormatter(formatter)
-    root_logger.addHandler(file_handler)
+    db_handler = DatabaseLogHandler(level=level)
+    db_handler.setLevel(level)
+    db_handler.setFormatter(formatter)
+    root_logger.addHandler(db_handler)
 
     _logging_configured = True
-
-    root_logger.info(f"日志系统已配置: {log_path}")
-    root_logger.info(f"单个日志文件最大大小: {max_bytes / (1024 * 1024):.0f}MB")
-    root_logger.info(f"保留备份文件数量: {backup_count}")
-
+    root_logger.info("Logging configured: console + PostgreSQL")
     return root_logger
+
+
+def setup_logging(
+    log_file: str = "api.log",
+    max_bytes: int = 200 * 1024 * 1024,
+    backup_count: int = 5,
+    level: int = logging.INFO,
+    format_string: str = "%(asctime)s - %(name)s - %(levelname)s - %(message)s",
+    force: bool = False
+) -> logging.Logger:
+    """Configure logging (kept for API compatibility; ignores file options)."""
+    _ = (log_file, max_bytes, backup_count)
+    return _configure_root_logger(level=level, format_string=format_string, force=force)
 
 
 def setup_multi_log_files(
     log_configs: list[dict],
     level: int = logging.INFO,
-    format_string: str = '%(asctime)s - %(name)s - %(levelname)s - %(message)s',
+    format_string: str = "%(asctime)s - %(name)s - %(levelname)s - %(message)s",
     force: bool = False
 ) -> logging.Logger:
-    """配置多个日志文件
-
-    Args:
-        log_configs: 日志文件配置列表，每项包含 'file' 和可选的 'max_bytes', 'backup_count'
-        level: 日志级别，默认 INFO
-        format_string: 日志格式字符串
-        force: 是否强制重新配置（默认 False，如果已配置则跳过）
-
-    Returns:
-        配置好的根日志记录器
-
-    示例:
-        log_configs = [
-            {'file': 'api.log', 'max_bytes': 200*1024*1024, 'backup_count': 5},
-            {'file': 'api_fixed.log', 'max_bytes': 200*1024*1024, 'backup_count': 5}
-        ]
-    """
-    global _logging_configured
-
-    # 如果已经配置过，且不是强制模式，直接返回
-    if _logging_configured and not force:
-        return logging.getLogger()
-
-    # 获取项目根目录
-    project_root = Path(__file__).resolve().parents[2]
-
-    # 创建日志格式器
-    formatter = logging.Formatter(format_string)
-
-    # 创建根日志记录器
-    root_logger = logging.getLogger()
-    root_logger.setLevel(level)
-
-    # 清除已有的处理器（避免重复配置）
-    root_logger.handlers.clear()
-
-    # 添加控制台处理器
-    console_handler = logging.StreamHandler()
-    console_handler.setLevel(level)
-    console_handler.setFormatter(formatter)
-    root_logger.addHandler(console_handler)
-
-    # 为每个日志文件添加轮转处理器
-    for config in log_configs:
-        log_file = config['file']
-        max_bytes = config.get('max_bytes', 200 * 1024 * 1024)  # 默认 200MB
-        backup_count = config.get('backup_count', 5)
-
-        log_path = project_root / log_file
-
-        # 确保日志目录存在
-        log_path.parent.mkdir(parents=True, exist_ok=True)
-
-        # 添加轮转文件处理器
-        file_handler = RotatingFileHandler(
-            filename=str(log_path),
-            maxBytes=max_bytes,
-            backupCount=backup_count,
-            encoding='utf-8'
-        )
-        file_handler.setLevel(level)
-        file_handler.setFormatter(formatter)
-        root_logger.addHandler(file_handler)
-
-        root_logger.info(f"日志文件已配置: {log_path} (最大: {max_bytes / (1024 * 1024):.0f}MB, 备份: {backup_count})")
-
-    _logging_configured = True
-
-    return root_logger
+    """Configure logging (kept for API compatibility; ignores file options)."""
+    _ = log_configs
+    return _configure_root_logger(level=level, format_string=format_string, force=force)
 
 
-# 便捷函数：为常见日志文件快速配置
 def setup_api_logging(max_mb: int = 200, backup_count: int = 5) -> logging.Logger:
-    """快速配置 API 日志（api.log 和 api_fixed.log）
-
-    Args:
-        max_mb: 单个日志文件最大大小（MB），默认 200MB
-        backup_count: 保留的备份文件数量，默认 5 个
-
-    Returns:
-        配置好的根日志记录器
-    """
-    max_bytes = max_mb * 1024 * 1024
-
-    log_configs = [
-        {'file': 'api.log', 'max_bytes': max_bytes, 'backup_count': backup_count},
-        {'file': 'api_fixed.log', 'max_bytes': max_bytes, 'backup_count': backup_count}
-    ]
-
-    return setup_multi_log_files(log_configs)
+    """Configure API logging to console + PostgreSQL."""
+    _ = (max_mb, backup_count)
+    return _configure_root_logger(
+        level=logging.INFO,
+        format_string="%(asctime)s - %(name)s - %(levelname)s - %(message)s",
+        force=False,
+    )
 
 
 def setup_all_logs(max_mb: int = 200, backup_count: int = 5) -> logging.Logger:
-    """配置所有项目日志文件（推荐使用）
-
-    统一配置所有日志文件，包括：
-    - logs/api.log: API 服务日志
-    - logs/api_fixed.log: API 固定日志
-    - logs/api_test.log: 测试日志
-    - logs/main.log: 主程序日志
-
-    Args:
-        max_mb: 单个日志文件最大大小（MB），默认 200MB
-        backup_count: 保留的备份文件数量，默认 5 个
-
-    Returns:
-        配置好的根日志记录器
-    """
-    max_bytes = max_mb * 1024 * 1024
-
-    log_configs = [
-        {'file': 'logs/api.log', 'max_bytes': max_bytes, 'backup_count': backup_count},
-        {'file': 'logs/api_fixed.log', 'max_bytes': max_bytes, 'backup_count': backup_count},
-        {'file': 'logs/api_test.log', 'max_bytes': max_bytes, 'backup_count': backup_count},
-        {'file': 'logs/api_new.log', 'max_bytes': max_bytes, 'backup_count': backup_count},
-        {'file': 'logs/main.log', 'max_bytes': max_bytes, 'backup_count': backup_count}
-    ]
-
-    return setup_multi_log_files(log_configs)
+    """Configure all logs to console + PostgreSQL."""
+    _ = (max_mb, backup_count)
+    return _configure_root_logger(
+        level=logging.INFO,
+        format_string="%(asctime)s - %(name)s - %(levelname)s - %(message)s",
+        force=False,
+    )

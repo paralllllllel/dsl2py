@@ -19,7 +19,7 @@ class TaskStatus(str, Enum):
 
 class WorkflowRunRequest(BaseModel):
     """工作流执行请求"""
-    workflow_path: Optional[str] = Field(None, description="工作流 YAML 文件路径（为空时使用 config.ini 中的默认值）")
+    workflow_path: Optional[str] = Field(None, description="工作流 key 或 YAML 名称（为空时使用 config.ini 中的默认值）")
     inputs: Dict[str, Any] = Field(..., description="工作流输入参数")
 
     class Config:

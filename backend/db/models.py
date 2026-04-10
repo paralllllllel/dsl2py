@@ -116,3 +116,29 @@ class AgentMessage(Base):
 
     def __repr__(self) -> str:
         return f"<AgentMessage(role={self.role}, conversation_id={self.conversation_id})>"
+
+
+class AppLog(Base):
+    """Application log table - stores runtime logs in PostgreSQL."""
+
+    __tablename__ = "app_logs"
+
+    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    level = Column(String(20), nullable=False)
+    logger = Column(String(255), nullable=False)
+    message = Column(Text, nullable=False)
+    module = Column(String(255), nullable=True)
+    func_name = Column(String(255), nullable=True)
+    line_no = Column(Integer, nullable=True)
+    pathname = Column(Text, nullable=True)
+    extra_json = Column(JSONB, nullable=True)
+    created_at = Column(DateTime, default=datetime.utcnow, nullable=False)
+
+    __table_args__ = (
+        Index("ix_app_logs_created_at", "created_at"),
+        Index("ix_app_logs_level", "level"),
+        Index("ix_app_logs_logger", "logger"),
+    )
+
+    def __repr__(self) -> str:
+        return f"<AppLog(level={self.level}, logger={self.logger})>"

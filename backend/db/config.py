@@ -35,8 +35,8 @@ class DatabaseConfig:
         self.MAX_OVERFLOW = 10
         self.POOL_PRE_PING = True
 
-        # Workflow store mode: file | postgres | hybrid
-        self.WORKFLOW_STORE = "file"
+        # Workflow store mode: postgres (DB-only)
+        self.WORKFLOW_STORE = "postgres"
 
         if config_path.exists():
             config = configparser.ConfigParser()

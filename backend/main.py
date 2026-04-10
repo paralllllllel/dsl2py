@@ -10,6 +10,8 @@ from pathlib import Path
 from typing import Dict, Any, Optional
 from backend.core.parser import DSLParser
 from backend.core.unified_parser import UnifiedParser
+from backend.core.parser_canonical import CanonicalParser
+from backend.core.adapters import AliBailianAdapter
 from backend.core.workflow import WorkflowGraph
 from backend.core.engine import WorkflowEngine
 from backend.utils.llm_client import LLMClient
@@ -146,6 +148,34 @@ class DSL2Py:
         # 创建执行引擎
         engine = WorkflowEngine(graph, llm_client=dsl2py.llm_client)
 
+        return WorkflowRunner(engine)
+
+    @classmethod
+    def from_dsl(
+        cls,
+        dsl_dict: Dict[str, Any],
+        api_key: Optional[str] = None,
+        base_url: Optional[str] = None
+    ) -> 'WorkflowRunner':
+        """从 DSL 字典加载工作流"""
+        kwargs = {}
+        if api_key is not None:
+            kwargs['api_key'] = api_key
+        if base_url is not None:
+            kwargs['base_url'] = base_url
+
+        dsl2py = cls(**kwargs)
+
+        detected = CanonicalParser.detect_format(dsl_dict)
+        if detected == "canonical":
+            canonical = dsl_dict
+            CanonicalParser.validate(canonical)
+        else:
+            canonical = AliBailianAdapter.adapt(dsl_dict)
+            CanonicalParser.validate(canonical)
+
+        graph = WorkflowGraph(canonical)
+        engine = WorkflowEngine(graph, llm_client=dsl2py.llm_client)
         return WorkflowRunner(engine)
 
     @classmethod
