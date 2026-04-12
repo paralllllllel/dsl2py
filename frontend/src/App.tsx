@@ -306,15 +306,16 @@ function WorkflowEditorContent({
             return edges.map(e => {
               const isConnected = connectedEdgeIds.has(e.id);
               const isHighlighted = highlightedEdgeSet.has(e.id);
+              const shouldHighlight = isConnected || isHighlighted;
               return {
                 ...e,
-                animated: isConnected || isHighlighted,
-                style: isHighlighted
+                animated: shouldHighlight,
+                style: shouldHighlight
                   ? {
                       ...(e.style || {}),
                       stroke: '#f59e0b',
-                      strokeWidth: 3,
-                      filter: 'drop-shadow(0 0 2px rgba(245,158,11,0.8))',
+                      strokeWidth: isHighlighted ? 3 : 2.5,
+                      filter: 'drop-shadow(0 0 2px rgba(245,158,11,0.6))',
                     }
                   : e.style,
               };

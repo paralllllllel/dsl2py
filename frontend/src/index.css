@@ -452,7 +452,7 @@ body {
 
 /* ---------- Side Panel ---------- */
 .side-panel {
-  width: 340px;
+  width: fit-content;
   background: var(--bg-glass);
   backdrop-filter: blur(24px);
   -webkit-backdrop-filter: blur(24px);

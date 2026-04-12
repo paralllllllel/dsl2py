@@ -29,7 +29,8 @@ export default function Sidebar() {
             style={{ 
               padding: '12px 16px', 
               gap: '14px',
-              border: '1px solid var(--border-default)' 
+              border: '1px solid var(--border-default)',
+              width: '240px'
             }}
             onDragStart={(e) => onDragStart(e, n.type, n.label)}
             draggable
