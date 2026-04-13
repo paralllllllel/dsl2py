@@ -55,3 +55,4 @@ default_workflow = template.yml
 - `DESIGN.md` - 设计方案
 - `API_GUIDE.md` - API 使用指南
 - `todo.md` - 开发计划
+- `DEPLOY_DOCKER.md` - Docker 部署方案
