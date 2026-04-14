@@ -1,58 +1,133 @@
 # DSL2Py
 
-轻量级工作流引擎，将 YAML DSL 转换为可执行的 Python 工作流。
+DSL2Py 是一个工作流执行与可视化编辑平台：
+- 后端：FastAPI + 工作流引擎（Start / LLM / Judge / VariableHandle / Script / End）
+- 前端：React + Vite 流程编辑器
+- 存储：PostgreSQL（当前仓库默认并要求 `WORKFLOW_STORE=postgres`）
 
-## 快速开始
+## 功能概览
+
+- 可视化编辑工作流（`/editor` 路由）
+- 基于数据库版本化存储工作流 DSL
+- 异步/同步执行工作流（`/workflow/run`、`/workflow/run-sync`）
+- 对话式改图（`/chat/*`、`/editor/agent/*`）
+- 工作流 Runner 缓存与失效管理（`/cache/*`）
+
+## 环境要求
+
+- Python 3.11+
+- Node.js 20+
+- PostgreSQL 16+
+- Docker / Docker Compose（推荐用于部署）
+
+## 快速部署（Docker，推荐）
+
+1. 复制环境变量模板：
 
 ```bash
-# 安装依赖
-pip install -r requirements.txt
-
-# 运行工作流
-python main.py template.yml
+cp .env.example .env
 ```
 
-### API 调用
+2. 编辑 `.env`，至少填写：
+- `DASHSCOPE_API_KEY`
+- `DOMAIN` / `ALT_DOMAIN`（用于 Caddy 自动 HTTPS）
+
+3. 一键启动：
+
+```bash
+./deploy.sh start
+```
+
+4. 常用地址（默认）：
+- 站点：`https://$DOMAIN`
+- API 文档：`https://$DOMAIN/docs`
+- 后端直连：`http://localhost:5105/docs`
+
+5. 运维命令：
+
+```bash
+./deploy.sh status
+./deploy.sh logs
+./deploy.sh stop
+./deploy.sh rebuild
+```
+
+## 本地开发
+
+1. 安装后端依赖：
+
+```bash
+pip install -r requirements.txt
+```
+
+2. 准备配置：
+
+```bash
+cp config.ini.example config.ini
+```
+
+请确认 `config.ini` 中 `database` 段可连接你的 PostgreSQL，并设置 `workflow_store = postgres`。
+
+3. 启动 PostgreSQL（示例）：
+
+```bash
+docker compose up -d postgres
+```
+
+4. 执行数据库迁移：
+
+```bash
+alembic upgrade head
+```
+
+5. 启动后端：
+
+```bash
+python backend/app.py --reload --host 0.0.0.0 --port 8000
+```
+
+6. 启动前端（新终端）：
+
+```bash
+cd frontend
+npm ci
+npm run dev
+```
+
+7. 访问地址：
+- 前端编辑器：`http://localhost:5173`
+- 后端文档：`http://localhost:8000/docs`
+- 健康检查：`http://localhost:8000/health`
+
+## 核心 API
+
+- `POST /workflow/run`：异步执行工作流
+- `POST /workflow/run-sync`：同步执行工作流
+- `GET /task/{task_id}`：查询任务状态
+- `GET /editor/workflows`：编辑器工作流列表
+- `GET /editor/workflow?path=<workflow_key>`：读取工作流
+- `POST /editor/workflow`：保存工作流
+- `POST /editor/validate`：校验 DSL
+- `POST /editor/agent/plan|apply|dry-run|commit`：编辑器 Agent 能力
+- `POST /chat/message`、`POST /chat/confirm-edit`：对话式改图
+- `GET /cache/stats`、`POST /cache/invalidate/{workflow_key}`、`POST /cache/clear`
+- `GET /config/`、`GET /health`
+
+## Python 调用示例
+
+如果你有本地 YAML DSL 文件，可直接通过 `backend/main.py` 提供的 API 运行：
 
 ```python
-from main import DSL2Py
+from backend.main import DSL2Py
 
 result = DSL2Py.quick_run(
-    yaml_path='template.yml',
-    inputs={
-        'answer': '',
-        'subject': '',
-        'question': ''
-    }
+    yaml_path="your_workflow.yml",
+    inputs={"question": "你好"}
 )
+print(result)
 ```
 
-## 配置
+## 注意事项
 
-复制 `config.ini.example` 为 `config.ini`，填入你的 API 密钥：
-
-```ini
-[dashscope]
-api_key = your-api-key-here
-base_url = https://dashscope.aliyuncs.com/compatible-mode/v1
-model = qwen-max-latest
-
-[workflow]
-default_workflow = template.yml
-```
-
-## 支持的节点
-
-- **Start** - 工作流入口
-- **End** - 工作流出口
-- **LLM** - 调用大语言模型（支持文本和视觉）
-- **Judge** - 条件路由
-- **VariableHandle** - 变量处理
-- **Script** - 执行 Python 脚本
-
-## 文档
-
-- `DESIGN.md` - 设计方案
-- `API_GUIDE.md` - API 使用指南
-- `todo.md` - 开发计划
-- `DEPLOY_DOCKER.md` - Docker 部署方案
+- `DEFAULT_WORKFLOW` 默认为 `template.yml`（占位值），请改成数据库中真实存在的 `workflow_key`。
+- 仓库当前未包含 `examples/` 目录；如果你执行依赖示例文件的测试，请先补充对应样例数据。
